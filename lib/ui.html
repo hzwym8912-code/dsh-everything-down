@@ -456,6 +456,84 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .pm-result{padding:0 22px}
 .pm-result .ok-card{margin:0 0 16px;padding:12px 14px;border-radius:11px;background:var(--green-soft);border:1px solid var(--green-bd);color:var(--ink);font-size:12.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
 
+/* ==================== v1.1 批量任务与实时进度 ==================== */
+.mission-bar{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 20px;border-bottom:1px solid var(--accent-bd);
+  background:linear-gradient(90deg,var(--accent-soft),var(--card) 55%,var(--card2))}
+.mb-pulse{width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px var(--accent-soft);flex:0 0 auto;animation:mbPulse 1.8s ease-in-out infinite}
+@keyframes mbPulse{0%,100%{box-shadow:0 0 0 3px var(--accent-soft)}50%{box-shadow:0 0 0 6px transparent}}
+.mb-title{font-weight:800;font-size:13px;white-space:nowrap;max-width:200px;overflow:hidden;text-overflow:ellipsis}
+.mb-mode{font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-soft);border:1px solid var(--accent-bd);padding:2px 7px;border-radius:6px;white-space:nowrap}
+.mb-tracks{display:flex;align-items:center;gap:10px;flex:1;min-width:0;flex-wrap:wrap}
+.mb-track{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--line);padding:4px 9px;border-radius:9px;white-space:nowrap;min-width:0}
+.mb-track.tr{flex:1;min-width:250px}
+.mb-k{font-size:11.5px;color:var(--ink3);font-weight:600}
+.mb-v{font-size:12px;font-weight:700}
+.mb-v.ok{color:var(--green)}
+.mb-v.run{color:var(--accent)}
+.mb-mini-bar{width:64px;height:6px;background:var(--line-soft);border-radius:99px;overflow:hidden;flex:0 0 auto}
+.mb-mini-bar i{display:block;height:100%;border-radius:99px;transition:width .3s}
+.mb-cur{font-size:11.5px;color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:210px}
+.mb-err{font-size:11.5px;font-weight:700;color:var(--red);background:var(--red-soft);border:1px solid var(--red-bd);padding:3px 8px;border-radius:8px;white-space:nowrap}
+.mission-bar.done{background:var(--green-soft);border-bottom-color:var(--green-bd)}
+
+.side-mini-job{margin-top:auto;background:linear-gradient(180deg,var(--accent-soft),var(--card));border:1px solid var(--accent-bd);border-radius:12px;padding:10px 11px;display:flex;flex-direction:column;gap:5px;cursor:pointer}
+.smj-top{display:flex;align-items:center;justify-content:space-between;font-size:11px;font-weight:700;color:var(--accent)}
+.smj-name{font-size:12px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smj-sub{font-size:11px;color:var(--ink2);display:flex;justify-content:space-between;gap:6px}
+.smj-bar{height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden;display:flex;gap:1px}
+.smj-bar .b1{background:var(--blue);height:100%}
+.smj-bar .b2{background:linear-gradient(90deg,var(--accent),var(--green));height:100%}
+
+.tb-hash{font-size:11px;color:var(--ink3);background:var(--card2);border:1px dashed var(--line);padding:2px 7px;border-radius:6px;font-family:var(--mono)}
+
+.batch-card{border:1.5px solid var(--accent-bd);background:var(--card);border-radius:16px;margin-bottom:14px;overflow:hidden;box-shadow:0 4px 16px rgba(242,86,13,.06)}
+.bc-head{padding:14px 16px 12px;background:linear-gradient(180deg,var(--accent-soft),var(--card));border-bottom:1px solid var(--line);display:flex;flex-direction:column;gap:11px}
+.bc-row1{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+.bc-av{width:38px;height:38px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff8f5c);color:#fff;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.bc-title{font-size:15px;font-weight:800;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bc-meta{font-size:12px;color:var(--ink2);margin-top:2px;display:flex;gap:11px;flex-wrap:wrap}
+.bc-meta b{color:var(--ink)}
+.pipe-grid{display:grid;grid-template-columns:1fr 1fr 200px;gap:10px}
+@media (max-width:1000px){.pipe-grid{grid-template-columns:1fr}}
+.pipe-box{background:var(--card2);border:1px solid var(--line);border-radius:11px;padding:9px 12px;display:flex;flex-direction:column;gap:5px}
+.pipe-box.active{border-color:var(--accent-bd);background:var(--accent-soft)}
+.pipe-top{display:flex;align-items:center;justify-content:space-between;font-size:12px;font-weight:700;gap:8px}
+.pbar{height:8px;background:var(--line-soft);border-radius:99px;overflow:hidden}
+.pbar i{display:block;height:100%;border-radius:99px;transition:width .3s}
+.pbar.dl i{background:linear-gradient(90deg,#3b82f6,var(--green))}
+.pbar.tr i{background:linear-gradient(90deg,var(--accent),#ff8f3f,var(--green))}
+.pipe-sub{font-size:11.5px;color:var(--ink2);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.pipe-stat{background:var(--green-soft);border:1px solid var(--green-bd);border-radius:11px;padding:9px 12px;display:flex;flex-direction:column;justify-content:center;gap:2px}
+.pipe-stat-big{font-size:16px;font-weight:800;color:var(--green)}
+.pipe-stat-sub{font-size:11.5px;color:var(--green)}
+.bc-tabs{padding:8px 16px;background:var(--card2);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.bc-list{padding:9px 16px 13px;display:flex;flex-direction:column;gap:6px;max-height:420px;overflow:auto}
+.trow{display:grid;grid-template-columns:64px 1fr 170px 96px;align-items:center;gap:10px;padding:8px 11px;border-radius:10px;border:1px solid var(--line);background:var(--card)}
+.trow.active-tr{border-color:var(--accent-bd);background:var(--accent-soft)}
+.trow.active-dl{border-color:var(--blue-bd);background:var(--blue-soft)}
+.trow.is-err{border-color:var(--red-bd);background:var(--red-soft)}
+.tr-stage{font-size:10.5px;font-weight:700;text-align:center;padding:3px 6px;border-radius:7px;white-space:nowrap}
+.tr-stage.tr{background:var(--accent-soft);color:var(--accent)}
+.tr-stage.dl{background:var(--blue-soft);color:var(--blue)}
+.tr-stage.done{background:var(--green-soft);color:var(--green)}
+.tr-stage.err{background:var(--red-soft);color:var(--red)}
+.tr-stage.q{background:var(--line-soft);color:var(--ink3)}
+.tr-name{font-weight:600;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tr-desc{font-size:11px;color:var(--ink3);margin-top:1px}
+.tr-prog{display:flex;flex-direction:column;gap:3px}
+.tr-prog-top{display:flex;justify-content:space-between;font-size:11px;font-weight:700}
+.tr-ops{display:flex;justify-content:flex-end;gap:5px}
+.bc-foot{padding:8px 16px;border-top:1px solid var(--line);background:var(--card2);display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.live-banner{background:linear-gradient(90deg,var(--accent-soft),var(--card));border:1px solid var(--accent-bd);border-radius:11px;padding:9px 12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:12px}
+.callout-note{background:var(--blue-soft);border:1px dashed var(--blue-bd);color:var(--blue);border-radius:10px;padding:8px 12px;font-size:12px;display:flex;align-items:center;gap:9px}
+.vbadge-st{font-size:10.5px;font-weight:700;padding:2px 6px;border-radius:6px}
+.vbadge-st.tr{background:var(--accent);color:#fff}
+.vbadge-st.dl{background:var(--blue);color:#fff}
+.vbadge-st.ok{background:var(--green);color:#fff}
+.vbadge-st.err{background:var(--red);color:#fff}
+.vprog-inline{height:4px;background:var(--line-soft);border-radius:99px;overflow:hidden;margin-top:4px}
+.vprog-inline i{display:block;height:100%;background:var(--accent)}
+
 .pane{display:none}
 .pane.on{display:block}
 
@@ -490,9 +568,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     </div>
     <div class="sb-sec">工作台</div>
     <nav id="tabs" role="tablist" aria-label="功能导航">
-      <button data-t="single" class="on" role="tab" aria-selected="true" title="下载台">
+      <button data-t="single" class="on" role="tab" aria-selected="true" title="任务中心">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
-        <span>下载台</span>
+        <span>任务中心</span>
         <span class="nav-badge" id="nbQueue" style="display:none">0</span>
       </button>
       <button data-t="author" role="tab" aria-selected="false" title="作者主页">
@@ -517,6 +595,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         <span>订阅</span>
       </button>
     </nav>
+    <div class="side-mini-job" id="sideMiniJob" style="display:none" title="点击进入任务中心">
+      <div class="smj-top"><span>● 批量处理中</span><span class="mono" id="smjSync">实时同步</span></div>
+      <div class="smj-name" id="smjName">—</div>
+      <div class="smj-sub"><span id="smjDl">下载 0/0</span><span id="smjTr">转写 0/0</span></div>
+      <div class="smj-bar"><div class="b1" id="smjBar1" style="width:0%"></div><div class="b2" id="smjBar2" style="width:0%"></div></div>
+    </div>
     <div class="sb-foot">
       <button class="sb-btn" id="btnTheme" title="切换浅色 / 深色主题">
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
@@ -532,10 +616,11 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
   <div class="workspace">
     <header class="topbar">
-      <div class="tb-title" id="tbTitle">下载台</div>
-      <div class="tb-stats" title="累计保存">
-        <b id="statCount">0</b> 条 · <b id="statBytes">0 B</b>
+      <div class="tb-title" id="tbTitle">任务中心</div>
+      <div class="tb-stats" id="tbLibStat" title="素材库口径（与左侧栏一致）">
+        素材库 <b id="statCount">0</b> 条 · <b id="statBytes">0 B</b>
       </div>
+      <span class="tb-hash mono" id="tbHash">#tasks</span>
       <span class="sp"></span>
       <button class="pill update" id="pillUpdate" style="display:none" title="发现新版本，点击查看并更新">
         <i></i><span id="pillUpdateTxt">新版本</span>
@@ -549,9 +634,36 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <button class="btn mini" id="tbOpenDir" title="打开保存目录">打开目录</button>
     </header>
 
+    <!-- v1.1 全局实时任务条：切任何页面都在，不随滚动消失 -->
+    <section class="mission-bar" id="missionBar" style="display:none">
+      <div class="mb-pulse"></div>
+      <div class="mb-title" id="mbTitle">批量任务</div>
+      <span class="mb-mode" id="mbMode" style="display:none">仅留文案</span>
+      <div class="mb-tracks" id="mbTracks">
+        <div class="mb-track">
+          <span class="mb-k">下载</span>
+          <span class="mb-v" id="mbDlText">0/0</span>
+          <span class="mb-mini-bar"><i id="mbDlBar" style="width:0%;background:linear-gradient(90deg,#3b82f6,#16a34a)"></i></span>
+          <span class="mb-cur mono" id="mbSpeed"></span>
+        </div>
+        <div class="mb-track tr">
+          <span class="mb-k">转写</span>
+          <span class="mb-v" id="mbTrText">0/0</span>
+          <span class="mb-mini-bar"><i id="mbTrBar" style="width:0%;background:linear-gradient(90deg,#f2560d,#10b981)"></i></span>
+          <span class="mb-cur" id="mbTrCur"></span>
+          <span class="mb-cur mono" id="mbEta"></span>
+        </div>
+        <button class="mb-err" id="mbErr" style="display:none">失败 0</button>
+      </div>
+      <button class="btn mini flat" id="mbDetail">查看任务详情 →</button>
+      <button class="btn mini" id="mbToggle">⏸ 暂停</button>
+    </section>
+
     <div class="content">
       <!-- ==================== 1. 下载台 ==================== -->
       <section class="pane on" id="pane-single">
+        <!-- v1.1 批量任务区：按 batchId 渲染批次监控卡 -->
+        <div id="batchCards"></div>
         <div class="split">
           <!-- 左栏：万能输入 + 预览 -->
           <div>
@@ -654,17 +766,6 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           <div id="auFilterBar"></div>
           <div id="auBar"></div>
           <div class="agrid" id="auGrid"></div>
-
-          <div class="card" id="auQueueCard" style="margin-top:16px">
-            <div class="q-toolbar">
-              <h2 style="font-size:14px;font-weight:700">作者批量下载队列</h2>
-              <span class="mono" id="auQcnt" style="font-size:12.5px;color:var(--accent);font-weight:700">0</span>
-              <span class="sp"></span>
-              <button class="btn mini soft" id="auRetryAll" style="display:none">重试失败</button>
-              <button class="btn mini flat" id="auClear">清空已结束</button>
-            </div>
-            <div class="q-list" id="auQueue"></div>
-          </div>
         </div>
       </section>
 
@@ -1152,10 +1253,16 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     qFilter: 'all',
     qSearch: '',
     inspect: null,
-    loginPolling: null
+    loginPolling: null,
+    // v1.1：批量流水线 / 素材库统一口径 / 批次完成提示
+    pipeline: null,
+    librarySummary: null,
+    transcribeByAuthor: {},
+    libView: 'grid',
+    missionDone: null
   }
   var PANE_TITLES = {
-    single: '下载台',
+    single: '任务中心',
     author: '作者主页批量',
     gallery: '图文原图',
     library: '素材库',
@@ -1293,6 +1400,34 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // ==================== 页面导航 ====================
+  var HASH_OF = { single: 'tasks', author: 'author', gallery: 'gallery', library: 'library', shop: 'shop', subs: 'subs' }
+  var PANE_OF = { tasks: 'single', author: 'author', gallery: 'gallery', library: 'library', shop: 'shop', subs: 'subs' }
+
+  function currentHashFor(name) {
+    var h = '#' + (HASH_OF[name] || 'tasks')
+    if (name === 'library') {
+      if (state.libView === 'author') h += '/authors'
+      else if (state.libView === 'list') h += '/list'
+    }
+    return h
+  }
+
+  function syncHash() {
+    var h = currentHashFor(state.pane)
+    if (location.hash !== h) {
+      try { history.replaceState(null, '', h) } catch (e) { location.hash = h }
+    }
+    if ($('tbHash')) $('tbHash').textContent = h
+  }
+
+  function parseHash() {
+    var raw = String(location.hash || '').replace(/^#/, '')
+    if (!raw) return { pane: 'single', sub: '' }
+    var parts = raw.split('/')
+    var pane = PANE_OF[parts[0]] || 'single'
+    return { pane: pane, sub: parts[1] || '' }
+  }
+
   function switchPane(name) {
     state.pane = name
     var tabs = $('tabs').querySelectorAll('button[data-t]')
@@ -1307,9 +1442,76 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     if (name === 'library') loadLibrary()
     if (name === 'shop') { renderShopPlats(); loadShopDir(); shopLoginCheck() }
     if (name === 'subs') { loadSubs(); refreshLoginPill() }
-    if (name === 'author') renderQueue()
+    if (name === 'author') {
+      renderQueue()
+      // 刷新后自动恢复上次抓好的作品列表
+      if (!auState.job) loadAuthorLatest()
+    }
     if (name === 'single') renderQueue()
+    syncHash()
   }
+
+  /** F5 / 直接带 hash 打开时恢复页面与子视图 */
+  function applyHashOnInit() {
+    var h = parseHash()
+    state.pane = h.pane
+    var want = (h.pane === 'library' && h.sub === 'authors') ? 'author'
+      : ((h.pane === 'library' && h.sub === 'list') ? 'list' : 'grid')
+    if (h.pane === 'library') {
+      state.libView = want
+      if (typeof libState !== 'undefined') libState.view = want
+      var box = $('libView')
+      if (box) {
+        box.querySelectorAll('button[data-v]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === want) })
+      }
+    }
+    switchPane(h.pane)
+  }
+
+  window.addEventListener('hashchange', function () {
+    var h = parseHash()
+    if (h.pane === 'library') {
+      var want = h.sub === 'authors' ? 'author' : (h.sub === 'list' ? 'list' : 'grid')
+      state.libView = want
+      if (typeof libState !== 'undefined') libState.view = want
+      var box = $('libView')
+      if (box) box.querySelectorAll('button[data-v]').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === want) })
+    }
+    if (h.pane !== state.pane) switchPane(h.pane)
+    else if (h.pane === 'library') { syncHash(); renderLibrary() }
+    else { syncHash(); renderQueue() }
+  })
+
+  /** 作者主页轮询联动：头部统计与卡片状态实时更新 */
+  function liveRefreshAuthor() {
+    if (!auState.job) return
+    var map = authorTaskMap()
+    var ready = 0
+    auState.videos.forEach(function (v) {
+      var st = authorCardState(v, map)
+      if (st && st.kind === 'ok') ready++
+    })
+    if (ready !== auState.lastReady) {
+      auState.lastReady = ready
+      renderAuthorHead(auState.job)
+    }
+    renderAuthorGrid()
+  }
+
+  /** 恢复最近一次作者主页抓取（F5 不用重抓 262 条） */
+  function loadAuthorLatest() {
+    api('/api/author/latest').then(function (r) {
+      if (!r || !r.ok || !r.job || !(r.job.videos || []).length) return
+      auState.jobId = r.job.id
+      auState.job = r.job
+      auState.videos = r.job.videos || []
+      renderAuthorHead(r.job)
+      renderAuthorBar()
+      renderAuthorGrid()
+      toast('已恢复上次抓取的 ' + auState.videos.length + ' 条作品')
+    }).catch(function () {})
+  }
+
   $('tabs').onclick = function (e) {
     var b = e.target.closest ? e.target.closest('button[data-t]') : null
     if (b) switchPane(b.getAttribute('data-t'))
@@ -1691,14 +1893,29 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
   function renderQueue() {
     var all = state.tasks || []
-    var activeTotal = all.filter(function (t) { return t.status === 'running' || t.status === 'parsing' || t.status === 'pending' }).length
-    var nb = $('nbQueue')
-    if (activeTotal > 0) { nb.style.display = ''; nb.textContent = activeTotal; nb.className = 'nav-badge hot' }
-    else if (all.length > 0) { nb.style.display = ''; nb.textContent = all.length; nb.className = 'nav-badge' }
-    else { nb.style.display = 'none' }
+    var pipe = state.pipeline || {}
+    var trActive = pipe.trActive
+    var dlActive = Number(pipe.dlActive) || 0
+    var paused = !!pipe.downloadPaused || !!pipe.transcribePaused
 
-    // 下载台队列
-    var singleAll = all.filter(function (t) { return String(t.via) !== 'author' })
+    // 侧边栏徽章：运行中 / 已暂停 / 空闲条数
+    var nb = $('nbQueue')
+    if (dlActive > 0 || trActive) {
+      nb.style.display = ''; nb.textContent = '运行中'; nb.className = 'nav-badge hot'
+    } else if (paused && (Number(pipe.dlPending) || Number(pipe.trQueued))) {
+      nb.style.display = ''; nb.textContent = '已暂停'; nb.className = 'nav-badge warn'
+    } else if (all.length > 0) {
+      nb.style.display = ''; nb.textContent = all.length; nb.className = 'nav-badge'
+    } else {
+      nb.style.display = 'none'
+    }
+
+    renderMissionBar()
+    renderSideMini()
+    renderBatchCards()
+
+    // 单条零散任务区（批量任务走上面的批次卡，避免 262 条平铺）
+    var singleAll = all.filter(function (t) { return !t.batchId })
     var singleErr = singleAll.filter(function (t) { return t.status === 'error' || t.status === 'cancelled' }).length
     $('qcnt').textContent = singleAll.length
     $('btnRetryAll').style.display = singleErr > 0 ? '' : 'none'
@@ -1712,15 +1929,256 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       return true
     })
     renderQueueInto('queue', singleFiltered, 'single')
-
-    // 作者批量队列
-    var auAll = all.filter(function (t) { return String(t.via) === 'author' })
-    var auErr = auAll.filter(function (t) { return t.status === 'error' || t.status === 'cancelled' }).length
-    $('auQcnt').textContent = auAll.length
-    $('auRetryAll').style.display = auErr > 0 ? '' : 'none'
-    $('auRetryAll').textContent = '重试失败 (' + auErr + ')'
-    renderQueueInto('auQueue', auAll, 'author')
   }
+
+  // ==================== v1.1 全局任务条 / 侧边迷你卡 ====================
+  function pipeTotals() {
+    var pipe = state.pipeline || {}
+    var batches = pipe.batches || []
+    var t = { dlDone: 0, dlTotal: 0, trDone: 0, trTotal: 0, err: 0, saved: 0, label: '', mode: '', topBatch: null }
+    for (var i = 0; i < batches.length; i++) {
+      var b = batches[i]
+      t.dlDone += b.dlDone; t.dlTotal += b.total
+      t.trDone += b.trDone; t.trTotal += b.total
+      t.err += b.dlError + b.trError
+      t.saved += Number(b.savedBytes) || 0
+      if (!t.topBatch && b.hasActive) t.topBatch = b
+    }
+    if (!t.topBatch && batches.length) t.topBatch = batches[0]
+    if (t.topBatch) { t.label = t.topBatch.label; t.mode = t.topBatch.mode }
+    return t
+  }
+
+  function renderMissionBar() {
+    var bar = $('missionBar')
+    if (!bar) return
+    var pipe = state.pipeline || {}
+    var t = pipeTotals()
+    var active = (Number(pipe.dlActive) || 0) > 0 || !!pipe.trActive || (Number(pipe.dlPending) || 0) > 0 || (Number(pipe.trQueued) || 0) > 0
+    var justDone = state.missionDone && state.missionDone.at && (Date.now() - state.missionDone.at < 120000)
+    if (!active && !justDone) { bar.style.display = 'none'; bar.classList.remove('done'); return }
+
+    bar.style.display = ''
+    bar.classList.toggle('done', !active && !!justDone)
+    if (!active && justDone) {
+      $('mbTitle').textContent = '✓ 已完成 ' + (state.missionDone.total || t.dlTotal) + '/' + (state.missionDone.total || t.dlTotal)
+      $('mbMode').style.display = 'none'
+      $('mbDetail').textContent = '一键生成知识 PDF →'
+      $('mbToggle').style.display = 'none'
+      $('mbTracks').style.display = 'none'
+      $('mbErr').style.display = 'none'
+      return
+    }
+    $('mbTracks').style.display = ''
+    $('mbDetail').textContent = '查看任务详情 →'
+    $('mbToggle').style.display = ''
+    $('mbTitle').textContent = t.label || (pipe.trActive && pipe.trActive.authorName) || '批量任务'
+    var modeName = ({ video: '仅原片', video_transcribe: '原片+转文案', transcript_only: '仅留文案' })[t.mode] || ''
+    $('mbMode').style.display = modeName ? '' : 'none'
+    $('mbMode').textContent = modeName ? ('⚡ ' + modeName) : ''
+
+    var dlPct = t.dlTotal ? Math.round(t.dlDone / t.dlTotal * 100) : 0
+    $('mbDlText').textContent = t.dlDone + '/' + t.dlTotal
+    $('mbDlText').className = 'mb-v' + (t.dlTotal && t.dlDone >= t.dlTotal ? ' ok' : '')
+    $('mbDlBar').style.width = dlPct + '%'
+    $('mbSpeed').textContent = (Number(pipe.totalSpeed) || 0) ? hsize(pipe.totalSpeed) + '/s' : ''
+
+    var trPct = t.trTotal ? Math.round(t.trDone / t.trTotal * 100) : 0
+    $('mbTrText').textContent = t.trDone + '/' + t.trTotal + (t.trTotal ? (' (' + trPct + '%)') : '')
+    $('mbTrText').className = 'mb-v' + (t.trTotal && t.trDone >= t.trTotal ? ' ok' : (pipe.trActive ? ' run' : ''))
+    $('mbTrBar').style.width = trPct + '%'
+    $('mbTrCur').textContent = pipe.trActive
+      ? ('正转 ' + String(pipe.trActive.title || '').slice(0, 22) + ' (' + (pipe.trActive.progress || 0) + '%)')
+      : (Number(pipe.trQueued) ? ('排队 ' + pipe.trQueued + ' 条') : '')
+    var eta = Number(pipe.trEtaSec) || 0
+    $('mbEta').textContent = eta ? ('剩 ~' + Math.max(1, Math.round(eta / 60)) + 'm') : ''
+
+    if (t.err) { $('mbErr').style.display = ''; $('mbErr').textContent = '失败 ' + t.err } else $('mbErr').style.display = 'none'
+    var paused = !!pipe.downloadPaused || !!pipe.transcribePaused
+    $('mbToggle').textContent = pipe.pausing ? '⏳ 正在暂停…' : (paused ? '▶ 继续' : '⏸ 暂停')
+    $('mbToggle').disabled = !!pipe.pausing
+  }
+
+  function renderSideMini() {
+    var el = $('sideMiniJob')
+    if (!el) return
+    var pipe = state.pipeline || {}
+    var t = pipeTotals()
+    var active = (Number(pipe.dlActive) || 0) > 0 || !!pipe.trActive || (Number(pipe.dlPending) || 0) > 0 || (Number(pipe.trQueued) || 0) > 0
+    if (!active || !t.topBatch) { el.style.display = 'none'; return }
+    el.style.display = ''
+    $('smjName').textContent = (t.label || '批量任务') + ' (' + t.dlTotal + ' 条)'
+    $('smjDl').textContent = '下载 ' + t.dlDone + '/' + t.dlTotal
+    $('smjTr').textContent = '转写 ' + t.trDone + '/' + t.trTotal
+    $('smjBar1').style.width = (t.dlTotal ? (t.dlDone / t.dlTotal * 50) : 0) + '%'
+    $('smjBar2').style.width = (t.trTotal ? (t.trDone / t.trTotal * 50) : 0) + '%'
+    var isPaused = !!(pipe.downloadPaused || pipe.transcribePaused)
+    $('smjSync').textContent = pipe.pausing ? '正在暂停' : (isPaused ? '已暂停' : '实时同步')
+  }
+
+  // ==================== v1.1 批次监控卡 ====================
+  var batchUi = { focus: 'active', page: {} }
+  function batchTaskRows(batch, filter, pageLimit) {
+    var all = (state.tasks || []).filter(function (t) { return String(t.batchId) === String(batch.batchId) })
+    var pick = all.filter(function (t) {
+      var tr = t.transcript || {}
+      if (filter === 'active') return t.status === 'running' || t.status === 'parsing' || tr.status === 'running' || t.status === 'error' || t.status === 'cancelled' || tr.status === 'error'
+      if (filter === 'queued') return t.status === 'pending' || (t.status === 'done' && tr.status === 'queued')
+      if (filter === 'done') return t.status === 'done' && (!t.autoTranscribe || tr.status === 'done')
+      if (filter === 'error') return t.status === 'error' || t.status === 'cancelled' || tr.status === 'error'
+      return true
+    })
+    var limit = pageLimit ? (batchUi.page[batch.batchId] || 30) : pick.length
+    return { total: pick.length, rows: pick.slice(0, limit) }
+  }
+
+  function renderBatchCards() {
+    var box = $('batchCards')
+    if (!box) return
+    var batches = (state.pipeline && state.pipeline.batches) || []
+    if (!batches.length) { box.innerHTML = ''; return }
+    var html = ''
+    batches.forEach(function (b) {
+      var dlPct = b.total ? Math.round(b.dlDone / b.total * 100) : 0
+      var trPct = b.total ? Math.round(b.trDone / b.total * 100) : 0
+      var modeName = ({ video: '仅原片', video_transcribe: '原片+转文案', transcript_only: '仅留文案' })[b.mode] || ''
+      var list = batchTaskRows(b, batchUi.focus, true)
+      var activeN = batchTaskRows(b, 'active').total
+      var pipe = state.pipeline || {}
+      var pipePaused = !!(pipe.downloadPaused || pipe.transcribePaused)
+      var pauseAct = pipePaused ? 'resume' : 'pause'
+      var pauseLabel = pipe.pausing ? '⏳ 正在暂停…' : (pipePaused ? '▶ 继续排队' : '⏸ 暂停排队')
+      html += '<div class="batch-card" data-batch="' + esc(b.batchId) + '">'
+        + '<div class="bc-head">'
+        +   '<div class="bc-row1">'
+        +     '<div class="bc-av">' + esc(String(b.label || '批').slice(0, 1)) + '</div>'
+        +     '<div style="min-width:0"><div class="bc-title">' + esc(b.label || '批量任务')
+        +       (b.platform ? '<span class="tag">' + esc(platLabel(b.platform)) + '</span>' : '')
+        +       (modeName ? '<span class="tag run">' + esc(modeName) + '</span>' : '')
+        +       (pipe.pausing ? '<span class="tag">正在暂停</span>' : (pipePaused ? '<span class="tag">已暂停</span>' : (b.hasActive ? '<span class="tag run">● 运行中</span>' : '<span class="tag ok">已结束</span>')))
+        +     '</div>'
+        +     '<div class="bc-meta"><span>共 <b>' + b.total + '</b> 条</span>'
+        +       '<span>已入库 <b>' + b.dlDone + '</b></span>'
+        +       '<span>已出文稿 <b>' + b.trDone + '</b> 条' + (b.totalChars ? '（' + fmtCount(b.totalChars) + ' 字）' : '') + '</span>'
+        +       (b.dlError + b.trError ? '<span style="color:var(--red)">失败 ' + (b.dlError + b.trError) + '</span>' : '')
+        +     '</div></div>'
+        +     '<span class="sp"></span>'
+        +     '<button class="btn mini" data-bctl="' + pauseAct + '" data-bid="' + esc(b.batchId) + '"' + (pipe.pausing ? ' disabled' : '') + '>' + pauseLabel + '</button>'
+        +     '<button class="btn mini" data-bctl="cancel_pending" data-bid="' + esc(b.batchId) + '">⏹ 取消未开始</button>'
+        +     (b.trDone ? '<button class="btn mini pri" data-bpdf="' + esc(b.batchId) + '">✨ 先用 ' + b.trDone + ' 条出 PDF</button>' : '')
+        +   '</div>'
+        +   '<div class="pipe-grid">'
+        +     '<div class="pipe-box' + (b.dlActive ? ' active' : '') + '">'
+        +       '<div class="pipe-top"><span>① 视频下载轨</span><span class="mono">' + dlPct + '%</span></div>'
+        +       '<div class="pbar dl"><i style="width:' + dlPct + '%"></i></div>'
+        +       '<div class="pipe-sub"><span>' + b.dlDone + '/' + b.total + ' 完成' + (b.dlActive ? ' · 下载中 ' + b.dlActive : '') + '</span>'
+        +         '<span>' + [b.speed ? hsize(b.speed) + '/s' : '', b.dlPending ? '排队 ' + b.dlPending : '', b.dlError ? '失败 ' + b.dlError : ''].filter(Boolean).join(' · ') + '</span></div>'
+        +     '</div>'
+        +     '<div class="pipe-box' + (b.trRunning ? ' active' : '') + '">'
+        +       '<div class="pipe-top"><span>② 本地语音转写轨</span><span class="mono">' + trPct + '%</span></div>'
+        +       '<div class="pbar tr"><i style="width:' + trPct + '%"></i></div>'
+        +       '<div class="pipe-sub"><span>' + b.trDone + '/' + b.total + ' 已出文稿' + (b.trRunning ? ' · 正在转 ' + b.trRunning : '') + '</span>'
+        +         '<span>' + (b.trQueued ? '排队 ' + b.trQueued : '') + (b.etaSec ? ' · 剩 ~' + Math.max(1, Math.round(b.etaSec / 60)) + 'm' : '') + '</span></div>'
+        +     '</div>'
+        +     (b.mode === 'transcript_only'
+          ? '<div class="pipe-stat"><div class="pipe-stat-big">已省 ' + hsize(b.savedBytes) + '</div><div class="pipe-stat-sub">' + (b.mediaDeleted || 0) + ' 条原片已安全清理</div></div>'
+          : '<div class="pipe-stat"><div class="pipe-stat-big">' + fmtCount(b.totalChars) + ' 字</div><div class="pipe-stat-sub">已提取文稿字数</div></div>')
+        +   '</div>'
+        + '</div>'
+        + '<div class="bc-tabs">'
+        +   '<span class="tag">批次 ' + esc(String(b.batchId).slice(-6)) + '</span>'
+        +   '<div class="seg" id="bseg-' + esc(b.batchId) + '">'
+        +     '<button data-bf="active"' + (batchUi.focus === 'active' ? ' class="on"' : '') + '>正在执行 & 失败 (' + activeN + ')</button>'
+        +     '<button data-bf="all"' + (batchUi.focus === 'all' ? ' class="on"' : '') + '>全部 (' + b.total + ')</button>'
+        +     '<button data-bf="queued"' + (batchUi.focus === 'queued' ? ' class="on"' : '') + '>排队中 (' + (b.dlPending + b.trQueued) + ')</button>'
+        +     '<button data-bf="done"' + (batchUi.focus === 'done' ? ' class="on"' : '') + '>已完成 (' + b.trDone + ')</button>'
+        +     '<button data-bf="error"' + (batchUi.focus === 'error' ? ' class="on"' : '') + '>失败 (' + (b.dlError + b.trError) + ')</button>'
+        +   '</div>'
+        +   '<span class="sp"></span>'
+        +   '<button class="btn mini soft" data-bctl="retry_failed" data-bid="' + esc(b.batchId) + '">↻ 一键重试失败</button>'
+        +   '<button class="btn mini flat" data-bctl="clear_done" data-bid="' + esc(b.batchId) + '">清空已完成</button>'
+        + '</div>'
+        + '<div class="bc-list">' + (list.rows.length ? list.rows.map(function (t) { return batchRowHtml(t) }).join('') : '<div class="empty" style="padding:14px">这个筛选下没有任务</div>') + '</div>'
+        + (list.total > list.rows.length
+          ? '<div class="bc-foot"><span>已显示 ' + list.rows.length + ' / ' + list.total + ' 条</span><button class="btn mini" data-bmore="' + esc(b.batchId) + '">加载更多</button></div>'
+          : '<div class="bc-foot"><span>' + (b.dlPending ? (b.dlPending + ' 条排队') : (b.trQueued ? (b.trQueued + ' 条待转写') : '当前筛选已全部显示')) + '</span><span class="mono">实时同步 · ' + (b.updatedAt ? fmtAgo(b.updatedAt) : '刚刚') + '</span></div>')
+        + '</div>'
+    })
+    box.innerHTML = html
+
+    box.querySelectorAll('[data-bctl]').forEach(function (el) {
+      el.onclick = function () {
+        var act = this.getAttribute('data-bctl')
+        var bid = this.getAttribute('data-bid')
+        if (act === 'clear_done') {
+          api('/api/tasks/clear', { scope: 'all' }).then(function () { toast('已清空已结束任务'); refresh(true) })
+          return
+        }
+        api('/api/batch/control', { action: act, batchId: bid }).then(function (r) {
+          if (!r || !r.ok) { toast((r && r.message) || '操作失败', true); return }
+          toast(act === 'pause' ? '已暂停排队（当前条会跑完）' : (act === 'resume' ? '已恢复队列运行' : (act === 'retry_failed' ? ('已重试 ' + (r.affected || 0) + ' 条') : ('已取消 ' + (r.affected || 0) + ' 条'))))
+          refresh(true)
+        })
+      }
+    })
+    box.querySelectorAll('[data-bpdf]').forEach(function (el) {
+      el.onclick = function () {
+        var bid = this.getAttribute('data-bpdf')
+        var b = ((state.pipeline && state.pipeline.batches) || []).filter(function (x) { return x.batchId === bid })[0]
+        var ids = (state.tasks || []).filter(function (t) { return String(t.batchId) === bid && t.transcript && t.transcript.status === 'done' }).map(function (t) { return t.id })
+        openPdfModal({ ids: ids, author: (b && b.authorName) || '' })
+      }
+    })
+    box.querySelectorAll('[data-bf]').forEach(function (el) {
+      el.onclick = function () { batchUi.focus = this.getAttribute('data-bf'); renderBatchCards() }
+    })
+    box.querySelectorAll('[data-bmore]').forEach(function (el) {
+      el.onclick = function () { var bid = this.getAttribute('data-bmore'); batchUi.page[bid] = (batchUi.page[bid] || 30) + 30; renderBatchCards() }
+    })
+  }
+
+  function batchRowHtml(t) {
+    var tr = t.transcript || {}
+    var stage = 'q', stageTxt = '排队'
+    if (t.status === 'error' || t.status === 'cancelled' || tr.status === 'error') { stage = 'err'; stageTxt = '失败' }
+    else if (tr.status === 'done') { stage = 'done'; stageTxt = '已完成' }
+    else if (tr.status === 'running') { stage = 'tr'; stageTxt = '转写中' }
+    else if (t.status === 'running' || t.status === 'parsing') { stage = 'dl'; stageTxt = '下载中' }
+    else if (tr.status === 'queued') { stage = 'q'; stageTxt = '转写排队' }
+    else if (t.status === 'done') { stage = 'done'; stageTxt = '已下载' }
+    var pct = tr.status === 'running' ? (Number(tr.progress) || 0) : (t.total ? Math.round((t.got || 0) / t.total * 100) : (t.status === 'done' ? 100 : 0))
+    return '<div class="trow' + (stage === 'tr' ? ' active-tr' : (stage === 'dl' ? ' active-dl' : (stage === 'err' ? ' is-err' : ''))) + '">'
+      + '<span class="tr-stage ' + stage + '">' + stageTxt + '</span>'
+      + '<div style="min-width:0"><div class="tr-name" title="' + esc(t.title || '') + '">' + esc(t.title || t.url || '未命名') + '</div>'
+      +   '<div class="tr-desc">' + esc(platLabel(t.platform)) + (t.duration ? ' · ' + fmtTime(t.duration) : '') + (tr.status === 'done' ? ' · ' + tr.chars + ' 字' : '') + '</div></div>'
+      + '<div class="tr-prog"><div class="tr-prog-top"><span' + (stage === 'err' ? ' style="color:var(--red)"' : '') + '>' + (stage === 'err' ? '失败' : pct + '%') + '</span><span class="mono">' + (t.speed ? hsize(t.speed) + '/s' : '') + '</span></div>'
+      +   '<div class="pbar ' + (stage === 'tr' ? 'tr' : 'dl') + '"><i style="width:' + (stage === 'err' ? 100 : pct) + '%' + (stage === 'err' ? ';background:var(--red)' : '') + '"></i></div></div>'
+      + '<div class="tr-ops">' + (stage === 'err' ? '<button class="btn mini" data-bctl="retry_failed" data-bid="' + esc(t.batchId) + '">重试</button>' : '') + '</div>'
+      + '</div>'
+  }
+
+  function controlBatch(action, opts) {
+    var body = Object.assign({ action: action }, opts || {})
+    return api('/api/batch/control', body).then(function (r) {
+      if (!r || !r.ok) toast((r && r.message) || '操作失败', true)
+      refresh(true)
+      return r
+    })
+  }
+
+  $('mbDetail').onclick = function () { switchPane('single'); if (state.missionDone) openPdfModal({}) }
+  $('mbErr').onclick = function () {
+    switchPane('single')
+    batchUi.focus = 'error'
+    state.qFilter = 'error'
+    renderQueue()
+  }
+  $('mbToggle').onclick = function () {
+    var pipe = state.pipeline || {}
+    var paused = !!pipe.downloadPaused || !!pipe.transcribePaused
+    controlBatch(paused ? 'resume' : 'pause')
+  }
+  if ($('sideMiniJob')) $('sideMiniJob').onclick = function () { switchPane('single') }
 
   $('qFilter').onclick = function (e) {
     var b = e.target.closest ? e.target.closest('button[data-f]') : null
@@ -1737,12 +2195,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       refresh(true)
     })
   }
-  $('auRetryAll').onclick = function () {
+  $('auRetryAll') && ($('auRetryAll').onclick = function () {
     api('/api/tasks/retry-all', { scope: 'author' }).then(function (r) {
       toast(r && r.count ? ('已重新排队 ' + r.count + ' 条') : '没有需要重试的任务')
       refresh(true)
     })
-  }
+  })
   $('btnClear').onclick = function () {
     showModal({
       title: '清空下载台已结束任务',
@@ -1755,7 +2213,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       ]
     })
   }
-  $('auClear').onclick = function () {
+  $('auClear') && ($('auClear').onclick = function () {
     showModal({
       title: '清空作者批量已结束任务',
       text: '仅清理作者批量队列里的已结束记录，本地文件不受影响。',
@@ -1766,10 +2224,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         } }
       ]
     })
-  }
+  })
 
   // ==================== 作者主页 ====================
-  var auState = { jobId: '', job: null, videos: [], sel: {}, poll: null, filter: 'all', sort: 'default', q: '', minDuration: 0, mode: '' }
+  var auState = { jobId: '', job: null, videos: [], sel: {}, poll: null, filter: 'all', sort: 'default', q: '', minDuration: 0, mode: '', justQueued: 0 }
   $('auLogin').onclick = triggerDouyinLogin
 
   function stopAuPoll() { if (auState.poll) { clearInterval(auState.poll); auState.poll = null } }
@@ -1824,12 +2282,42 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }).catch(function () {})
   }
 
+  /** 把 state.tasks 按抖音作品 id 建索引，卡片就能实时反映下载/转写状态 */
+  function authorTaskMap() {
+    var m = {}
+    var ts = state.tasks || []
+    for (var i = 0; i < ts.length; i++) {
+      var mm = String(ts[i].url || '').match(/\/(?:video|note)\/(\d{10,})/)
+      if (mm) m[mm[1]] = ts[i]
+    }
+    return m
+  }
+
+  function authorCardState(v, map) {
+    var t = map[String(v.id)]
+    var tr = (t && t.transcript) || {}
+    var mid = null
+    if (t) {
+      if (tr.status === 'running') mid = { kind: 'tr', pct: Number(tr.progress) || 0 }
+      else if (tr.status === 'queued') mid = { kind: 'trq' }
+      else if (t.status === 'running' || t.status === 'parsing') mid = { kind: 'dl', pct: t.total ? Math.round((t.got || 0) / t.total * 100) : 0 }
+      else if (t.status === 'pending') mid = { kind: 'dlq' }
+      else if (t.status === 'error' || t.status === 'cancelled') mid = { kind: 'err' }
+      else if (tr.status === 'error') mid = { kind: 'err' }
+      else if (tr.status === 'done') mid = { kind: 'ok', chars: Number(tr.chars) || 0 }
+    }
+    if (!mid && v.hasTranscript) mid = { kind: 'ok', chars: Number(v.transcriptChars) || 0 }
+    return mid
+  }
+
   function renderAuthorHead(j) {
     var a = j.author || {}
+    var map = authorTaskMap()
     var done = 0, ready = 0, chars = 0
     auState.videos.forEach(function (v) {
-      if (v.downloaded) done++
-      if (v.hasTranscript) { ready++; chars += Number(v.transcriptChars) || 0 }
+      var st = authorCardState(v, map)
+      if (st && (st.kind === 'ok' || st.kind === 'tr' || st.kind === 'trq')) { done++; ready++; chars += (st.chars || 0) }
+      else if (st && (st.kind === 'dl' || st.kind === 'dlq')) done++
     })
     $('auHead').innerHTML = '<div class="card ahead">'
       + (a.avatar ? '<img class="av" src="' + mediaProxy(a.avatar, 'douyin') + '" onerror="this.style.display=\'none\'">' : '<div class="av"></div>')
@@ -1840,7 +2328,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       + '<div class="ac">粉丝 ' + fmtCount(a.follower) + ' · 主页总数 ' + (a.awemeCount || j.total) + ' · 本次抓到 ' + j.total + ' 条'
       +   ' · 已入库 ' + done + ' · 已有文稿 ' + ready + ' 条' + (chars ? ('（约 ' + fmtCount(chars) + ' 字）') : '') + '</div></div>'
       + '<span class="sp"></span>'
-      + '<button class="btn ' + (ready ? 'ok' : '') + '" id="auPdfBtn"' + (ready ? '' : ' disabled') + '>📚 生成知识 PDF / 导出' + (ready ? (' ' + ready + ' 篇文案') : '') + '</button>'
+      + '<button class="btn ' + (ready ? 'ok' : '') + '" id="auPdfBtn"' + (ready ? '' : ' disabled') + '>'
+      +   (ready ? ('✨ 用已就绪 ' + ready + ' 条生成 PDF') : '📚 生成知识 PDF / 导出') + '</button>'
       + '</div>'
     if ($('auPdfBtn')) {
       $('auPdfBtn').onclick = function () {
@@ -1871,9 +2360,11 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     if (!box) return
     if (!auState.videos.length) { box.innerHTML = ''; return }
     var selN = Object.keys(auState.sel).length
-    var saveHint = auState.mode === 'transcript_only'
-      ? ('⚡ 预计仅占 ~' + (selN * 0.09).toFixed(1) + ' MB（省 90% 硬盘）')
-      : (selN ? ('已选 ' + selN + ' 条') : '还没选作品')
+    var saveHint = auState.justQueued
+      ? ('✓ 已入队 ' + auState.justQueued + ' 条 · 顶部可看实时进度')
+      : (auState.mode === 'transcript_only'
+        ? ('⚡ 预计仅占 约 ' + (selN * 0.09).toFixed(1) + ' MB（省 90% 硬盘）')
+        : (selN ? ('已选 ' + selN + ' 条') : '还没选作品'))
     box.innerHTML = '<div class="card au-filter">'
       + '<div class="fb-row">'
       +   '<span class="callout-tag">干货筛选</span>'
@@ -1906,7 +2397,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       +   '<div class="mode-card' + (auState.mode === 'transcript_only' ? ' on' : '') + '" data-m="transcript_only">⚡ 仅留文案（转完删原片 · 省 90% 硬盘）</div>'
       +   '<span class="sp"></span>'
       +   '<span class="save-hint" id="auSaveHint">' + esc(saveHint) + '</span>'
-      +   '<button class="btn pri" id="auProcess">立即处理选中（' + selN + ' 条）</button>'
+      +   '<button class="btn pri" id="auProcess">' + (auState.justQueued ? '已入队 · 查看实时进度 →' : ('立即处理选中（' + selN + ' 条）')) + '</button>'
       + '</div>'
       + '</div>'
 
@@ -1961,10 +2452,16 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   function processAuthorSelection() {
+    // 已入队状态：点它就是去任务中心看实时进度
+    if (auState.justQueued) {
+      switchPane('single')
+      toast('任务已入队，顶部任务条可看实时进度')
+      return
+    }
     var ids = Object.keys(auState.sel)
     if (!ids.length) { toast('先勾选要处理的作品'); return }
     var mode = auState.mode || ''
-    var btn = $('auProcess') || $('auDlSel')
+    var btn = $('auProcess')
     if (btn) { btn.disabled = true; btn.textContent = '入队中…' }
     api('/api/author/download', { id: auState.jobId, ids: ids, mode: mode }).then(function (r) {
       if (!r || !r.ok) { toast((r && r.message) || '加入失败', true); return }
@@ -1974,14 +2471,15 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if (r.dup) parts.push('跳过重复 ' + r.dup + ' 条')
       if (r.skipped) parts.push('跳过 ' + r.skipped + ' 条')
       if (mode === 'transcript_only') parts.push('仅留文案模式')
-      toast(parts.join('，') || '操作完成')
+      toast((parts.join('，') || '操作完成') + ' · 顶部任务条可看实时进度')
+      // 留在本页，不清空勾选，也不跳转
+      auState.justQueued = ids.length
+      state.missionDone = null
       refresh(true)
+      updateAuSelUi()
     }).then(function () {
-      var b2 = $('auProcess') || $('auDlSel')
-      if (b2) {
-        b2.disabled = false
-        b2.textContent = b2.id === 'auProcess' ? ('立即处理选中（' + Object.keys(auState.sel).length + ' 条）') : '下载选中'
-      }
+      var b2 = $('auProcess')
+      if (b2) b2.disabled = false
     })
   }
 
@@ -1995,29 +2493,46 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var n = Object.keys(auState.sel).length
     var h = $('auSaveHint')
     if (h) h.textContent = auState.mode === 'transcript_only'
-      ? ('⚡ 预计仅占 ~' + (n * 0.09).toFixed(1) + ' MB（省 90% 硬盘）')
+      ? ('⚡ 预计仅占 约 ' + (n * 0.09).toFixed(1) + ' MB（省 90% 硬盘）')
       : (n ? ('已选 ' + n + ' 条') : '还没选作品')
     var b = $('auProcess')
-    if (b) b.textContent = '立即处理选中（' + n + ' 条）'
+    if (b) b.textContent = auState.justQueued
+      ? '已入队 · 查看实时进度 →'
+      : ('立即处理选中（' + n + ' 条）')
   }
 
   function renderAuthorGrid() {
     var vs = getFilteredAuthorVideos()
     if (!vs.length) { $('auGrid').innerHTML = '<div class="empty" style="grid-column:1/-1"><b>没有符合条件的作品</b>调整筛选条件试试</div>'; return }
+    var map = authorTaskMap()
     var html = ''
     for (var i = 0; i < vs.length; i++) {
       var v = vs[i]
       var sel = !!auState.sel[v.id]
-      html += '<div class="acell' + (sel ? ' sel' : '') + '" data-id="' + esc(v.id) + '">'
+      var st = authorCardState(v, map)
+      var badge = ''
+      var inlineBar = ''
+      if (st) {
+        if (st.kind === 'ok') badge = '<span class="mini-badge ok">✓ ' + st.chars + '字</span>'
+        else if (st.kind === 'tr') {
+          badge = '<span class="vbadge-st tr">🎙 转写中 ' + st.pct + '%</span>'
+          inlineBar = '<div class="vprog-inline"><i style="width:' + st.pct + '%"></i></div>'
+        } else if (st.kind === 'trq') badge = '<span class="mini-badge">⏳ 转写排队</span>'
+        else if (st.kind === 'dl') {
+          badge = '<span class="vbadge-st dl">⬇ 下载中 ' + st.pct + '%</span>'
+          inlineBar = '<div class="vprog-inline"><i style="width:' + st.pct + '%;background:var(--blue)"></i></div>'
+        } else if (st.kind === 'dlq') badge = '<span class="mini-badge">⏳ 下载排队</span>'
+        else if (st.kind === 'err') badge = '<span class="vbadge-st err">✕ 失败 · 可重试</span>'
+      }
+      if (!badge && v.images) badge = '<span class="mini-badge">图文 ' + v.images + ' 张</span>'
+      if (!badge && sel) badge = '<span class="mini-badge">⚡ 待提文案</span>'
+      var running = st && (st.kind === 'tr' || st.kind === 'dl')
+      html += '<div class="acell' + (sel ? ' sel' : '') + (running ? ' running' : '') + '" data-id="' + esc(v.id) + '">'
         + '<div class="imgbox">'
         +   (v.cover ? '<img loading="lazy" src="' + mediaProxy(v.cover, 'douyin') + '" onerror="this.style.display=\'none\'">' : '')
         +   '<div class="ck">' + (sel ? '✓' : '') + '</div>'
-        +   '<div class="lt-tags">'
-        +     (v.downloaded ? '<span class="mini-badge ok">已下载</span>' : '')
-        +     (v.hasTranscript ? '<span class="mini-badge ok">✓ ' + (v.transcriptChars || 0) + '字</span>' : '')
-        +     (v.images ? '<span class="mini-badge">图文 ' + v.images + ' 张</span>' : '')
-        +     (!v.downloaded && !v.hasTranscript && sel ? '<span class="mini-badge">⚡ 待提文案</span>' : '')
-        +   '</div>'
+        +   '<div class="lt-tags">' + badge + '</div>'
+        +   inlineBar
         +   (v.likes ? '<span class="lk">♥ ' + fmtCount(v.likes) + '</span>' : '')
         +   (v.duration ? '<span class="du">' + fmtTime(v.duration) + '</span>' : '')
         + '</div>'
@@ -2033,6 +2548,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         var on = !!auState.sel[id]
         this.classList.toggle('sel', on)
         this.querySelector('.ck').textContent = on ? '✓' : ''
+        auState.justQueued = 0
         if ($('auSelCnt')) $('auSelCnt').textContent = Object.keys(auState.sel).length
         updateAuSelUi()
       }
@@ -2366,25 +2882,32 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   /** v1.0 按博主聚合视图 */
-  function renderAuthors() {
+  function renderAuthors(silent) {
     var box = $('libAuthors')
     if (!box) return
-    box.innerHTML = '<div class="empty">正在汇总博主…</div>'
+    if (!silent) box.innerHTML = '<div class="empty">正在汇总博主…</div>'
     api('/api/library/authors').then(function (r) {
-      if (!r || !r.ok) { box.innerHTML = '<div class="empty"><b>加载失败</b>稍后重试</div>'; return }
+      if (!r || !r.ok) { if (!silent) box.innerHTML = '<div class="empty"><b>加载失败</b>稍后重试</div>'; return }
       var list = r.authors || []
       if (!list.length) {
         box.innerHTML = '<div class="empty"><b>还没有素材</b>下载完成的视频会按博主聚合到这里</div>'
         return
       }
+      var sig = JSON.stringify(list) + '|' + JSON.stringify(state.transcribeByAuthor || {})
+      if (silent && box.getAttribute('data-sig') === sig) return
+      box.setAttribute('data-sig', sig)
       var h = '<div class="author-cards">'
       list.forEach(function (a, idx) {
         var pct = a.total ? Math.round(a.transcribed / a.total * 100) : 0
         var av = String(a.name || '?').slice(0, 1)
+        var live = (state.transcribeByAuthor || {})[a.name] || null
+        var running = !!(live && (live.running || live.queued))
+        var cur = live && live.running
         h += '<div class="acard' + (idx === 0 ? ' featured' : '') + '">'
           + '<div class="ac-head"><div class="ac-av">' + esc(av) + '</div>'
           +   '<div class="ac-info"><div class="ac-name">' + esc(a.name)
-          +     '<span class="tag ok">' + esc((a.platforms || []).map(platLabel).join(' / ') || '素材') + '</span></div>'
+          +     '<span class="tag ok">' + esc((a.platforms || []).map(platLabel).join(' / ') || '素材') + '</span>'
+          +     (running ? '<span class="tag run">🎙 后台实时转写中</span>' : '') + '</div>'
           +     '<div class="ac-sub"><span>共 <b>' + a.total + '</b> 条</span>'
           +       '<span>总字数 <b>' + fmtCount(a.totalChars) + '</b></span>'
           +       (a.transcriptOnlyCount ? '<span>' + a.transcriptOnlyCount + ' 条仅留文案（省 ' + hsize(a.savedBytes) + '）</span>' : '')
@@ -2392,39 +2915,63 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           + '<div class="ac-prog"><div class="ac-prog-top"><span>文案提取进度</span>'
           +   '<span class="mono" style="color:' + (pct >= 100 ? 'var(--green)' : 'var(--amber)') + '">' + a.transcribed + ' / ' + a.total + ' 已就绪 (' + pct + '%)</span></div>'
           +   '<div class="pbar"><i style="width:' + pct + '%"></i></div></div>'
+          + (running
+            ? '<div class="live-banner"><span>🎙 ' + (cur ? ('正在转写：《' + esc(String(cur.title || '').slice(0, 18)) + '》· 当前条 ' + (cur.progress || 0) + '%') : ('排队 ' + (live.queued || 0) + ' 条')) + '</span>'
+              + (live.etaSec ? '<span class="mono">预计剩 ~' + Math.max(1, Math.round(live.etaSec / 60)) + ' 分钟</span>' : '')
+              + '<button class="btn mini" data-bpause="1">' + ((state.pipeline && state.pipeline.transcribePaused) ? '▶ 继续转写' : '⏸ 暂停转写') + '</button>'
+              + '<button class="btn mini flat" data-bdetail="1">去任务中心看明细 →</button></div>'
+            : (a.missingTranscript > 0
+              ? '<div class="callout-note">已停止 · 待补转 ' + a.missingTranscript + ' 条（点下方「补转剩余」继续）</div>'
+              : ''))
           + (a.categories && a.categories.length
             ? '<div class="ac-tags">' + a.categories.map(function (c) { return '<span class="ac-tag">' + esc(c) + '</span>' }).join('') + '</div>'
             : '')
           + '<div class="ac-acts">'
-          +   (a.missingTranscript ? '<button class="btn mini soft" data-atr="' + esc(a.name) + '">🎙️ 补转剩余 ' + a.missingTranscript + ' 条</button>' : '')
+          +   (running
+            ? '<button class="btn mini soft" disabled title="统一队列正在处理，无需重复点">🎙 队列转写中（无需重复点补转）</button>'
+            : (a.missingTranscript ? '<button class="btn mini soft" data-atr="' + esc(a.name) + '">🎙️ 补转剩余 ' + a.missingTranscript + ' 条</button>' : ''))
           +   '<button class="btn mini" data-aview="' + esc(a.name) + '">查看 ' + a.total + ' 条明细</button>'
           +   '<span class="sp"></span>'
           +   (a.lastPdfPath ? '<button class="btn mini ok" data-aopen="' + esc(a.lastPdfPath) + '">📄 打开上次 PDF</button>' : '')
-          +   '<button class="btn mini pri" data-apdf="' + esc(a.name) + '">✨ 生成知识 PDF / 导出</button>'
+          +   '<button class="btn mini pri" data-apdf="' + esc(a.name) + '">✨ ' + (a.transcribed ? ('先用 ' + a.transcribed + ' 条生成知识 PDF') : '生成知识 PDF / 导出') + '</button>'
           + '</div></div>'
       })
       h += '</div>'
+      // 就地替换内容，不清空容器（避免闪烁成「正在汇总博主…」）
       box.innerHTML = h
 
       box.querySelectorAll('[data-atr]').forEach(function (el) {
         el.onclick = function () {
           var name = this.getAttribute('data-atr')
+          if (this.disabled) return
+          this.disabled = true
           api('/api/library/transcribe-batch', { author: name }).then(function (r2) {
             if (!r2 || !r2.ok) { toast((r2 && r2.message) || '补转失败', true); return }
             if (r2.needKey) { toast('还没配语音服务：装成 DSH 插件可免费用本地模型，或在设置里填 API Key', true); return }
-            toast('已排入补转 ' + r2.queued + ' 条' + (r2.skipped ? ('，跳过 ' + r2.skipped + ' 条') : ''))
+            toast('已排入补转 ' + r2.queued + ' 条' + (r2.skipped ? ('，跳过 ' + r2.skipped + ' 条') : '') + (r2.dup ? ('，已在队列 ' + r2.dup + ' 条') : ''))
             refresh(true)
-          })
+          }).then(function () { el.disabled = false })
         }
+      })
+      box.querySelectorAll('[data-bpause]').forEach(function (el) {
+        el.onclick = function () {
+          var paused = !!(state.pipeline && state.pipeline.transcribePaused)
+          controlBatch(paused ? 'resume' : 'pause', { scope: 'transcribe' })
+        }
+      })
+      box.querySelectorAll('[data-bdetail]').forEach(function (el) {
+        el.onclick = function () { switchPane('single') }
       })
       box.querySelectorAll('[data-aview]').forEach(function (el) {
         el.onclick = function () {
           libState.authorFilter = this.getAttribute('data-aview')
           libState.view = 'grid'
+          state.libView = 'grid'
           var seg = $('libView')
           if (seg) seg.querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x.getAttribute('data-v') === 'grid') })
           toast('已筛选博主：' + libState.authorFilter)
           renderLibrary()
+          syncHash()
         }
       })
       box.querySelectorAll('[data-aopen]').forEach(function (el) {
@@ -2437,7 +2984,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       box.querySelectorAll('[data-apdf]').forEach(function (el) {
         el.onclick = function () { openPdfModal({ author: this.getAttribute('data-apdf') }) }
       })
-    }).catch(function () { box.innerHTML = '<div class="empty"><b>加载失败</b>稍后重试</div>' })
+    }).catch(function () { if (!silent) box.innerHTML = '<div class="empty"><b>加载失败</b>稍后重试</div>' })
+  }
+
+  /** 轮询到新 rev 时静默更新博主卡片（不清空、不闪烁） */
+  function silentRefreshAuthors() {
+    renderAuthors(true)
   }
 
   $('libSearch').oninput = function () { libState.q = this.value; renderLibrary() }
@@ -2452,8 +3004,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var b = e.target.closest ? e.target.closest('button[data-v]') : null
     if (!b) return
     libState.view = b.getAttribute('data-v')
+    state.libView = libState.view === 'author' ? 'author' : (libState.view === 'list' ? 'list' : 'grid')
     $('libView').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b) })
     renderLibrary()
+    syncHash()
   }
   $('libCats').onclick = function (e) {
     var b = e.target.closest ? e.target.closest('.chip') : null
@@ -3154,11 +3708,33 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       var firstLoad = !state.settings
       state.settings = r.settings
       state.tasks = r.tasks || []
-      $('statCount').textContent = (r.stats && r.stats.count) || 0
-      $('statBytes').textContent = hsize((r.stats && r.stats.bytes) || 0)
+      state.pipeline = r.pipeline || {}
+      state.librarySummary = r.librarySummary || null
+      state.transcribeByAuthor = r.transcribeByAuthor || {}
+      // 顶栏与侧边栏统一走素材库口径
+      var ls = state.librarySummary || { count: 0, totalBytes: 0 }
+      $('statCount').textContent = ls.count || 0
+      $('statBytes').textContent = hsize(ls.totalBytes || 0)
+      if ($('nbLib')) {
+        if (ls.count) { $('nbLib').style.display = ''; $('nbLib').textContent = ls.count }
+        else $('nbLib').style.display = 'none'
+      }
+      // 批次刚跑完 → 保留绿色完成条两分钟
+      var anyActive = (state.pipeline.batches || []).some(function (x) { return x.hasActive })
+      if (state._hadActive && !anyActive && (state.pipeline.batches || []).length) {
+        var totalN = 0
+        ;(state.pipeline.batches || []).forEach(function (b) { totalN += b.total })
+        state.missionDone = { at: Date.now(), total: totalN }
+      }
+      if (anyActive) state.missionDone = null
+      state._hadActive = anyActive
+
       if (firstLoad) syncSettingsUI()
       else if ($('pathText').textContent !== (r.settings && r.settings.saveDir)) syncSettingsUI()
       renderQueue()
+      // 当前页面就地增量刷新，不整块清空
+      if (state.pane === 'library' && state.libView === 'author') silentRefreshAuthors()
+      if (state.pane === 'author' && auState.job) liveRefreshAuthor()
     }).catch(function () {}).then(scheduleNextPoll)
   }
 
@@ -3669,7 +4245,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // 启动初始化
-  refresh(true)
+  refresh(true).then(function () { applyHashOnInit() })
   refreshLoginPill()
   refreshNetPill()
   renderDepBanner()

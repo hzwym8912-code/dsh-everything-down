@@ -10,7 +10,7 @@
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
 [![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-1.0.0-f2560d?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-1.1.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
