@@ -1,5 +1,95 @@
 # 更新日志
 
+## 0.9.0
+
+### 新增：自动检查更新与一键安全更新
+
+装好之后不用再手动 `git pull` 或重新下载压缩包了。
+
+- **静默检查**：面板打开 3 秒后自动查一次新版本，结果缓存 6 小时（`~/.everything-down/update-cache.json`，按 `ED_TASKS_SUFFIX` 隔离）。断网静默跳过，不弹错、不卡界面。
+- **顶栏徽章**：发现新版本时右上角亮起品牌橙脉冲胶囊「新版本 vX.Y.Z」，点开就是更新弹窗。
+- **更新弹窗**：显示当前版本 → 最新版本、更新说明（可滚动）、三个按钮「忽略此版本 / GitHub 查看 / 立即自动更新」。
+- **两种安装方式都能更新**：
+  - **Git 安装**：先跑 `git status --porcelain`，**有本地未提交改动就安全拦截**（绝不覆盖用户改动）；干净才 `git fetch --tags` + `git pull --ff-only`。
+  - **压缩包安装**：从 GitHub 拉最新 zip，校验包里有 `package.json` 与 `lib/server.js` 才动手；先把程序文件备份到 `~/.everything-down/update-backup/<版本>-<时间戳>/`，再平滑覆盖；中途出错自动从备份回滚。**绝不碰用户数据、登录态、素材库和下载目录**。
+- **更新后生效**：
+  - 独立运行版：一键平滑重启（先起新进程，再退旧进程）+ 自动刷新页面。
+  - DSH 插件版：**绝不杀宿主进程**，只提示「已更新至 vX.Y.Z，请重启 DSH 客户端生效」。
+- **CLI**：新增 `everything-down update [--check] [--json]`。
+- **体检联动**：`doctor` 与 MCP `ed_health` 会顺带显示是否有新版本（静默容错，离线不影响体检结论）。
+- **设置抽屉**：新增「软件更新」分组，显示当前版本、检查状态和「检查更新」按钮。
+
+### 底层
+
+- 新增 `lib/updater.js`（零第三方依赖）：`compareSemver`、`checkUpdate`、`applyUpdate`、`needsRestartFor`。
+- 更新源支持三级降级：GitHub Releases API → 404/限流时读 raw `package.json` + `CHANGELOG.md` → 压缩包兜底。
+- 支持 `ED_UPDATE_URL` 指向自建镜像或本地测试源（企业内网 / 自动化测试用）。
+- 服务端新增 4 个接口：`/api/update/check`、`/api/update/ignore`、`/api/update/apply`、`/api/update/restart`。
+
+## 0.8.0
+
+### Agent-First 独立开源版
+
+这一版的目标：**不装 DSH 也能用**，并且让 AI Agent 一句话就能完成「下素材 + 提文案 + 进库」。
+
+#### 新增：统一 CLI 入口（`bin/cli.js`）
+
+- `everything-down serve [--port] [--open]`：起本地工作台，打印真实地址，`--open` 自动开浏览器。
+- `everything-down mcp`：stdio 模式跑 MCP Server。
+- `everything-down doctor [--json]`：体检 Node / Chrome / ffmpeg / yt-dlp / 登录档案 / 境外网络 / 临时缓存，缺什么给安装命令；`--json` 给脚本和 Agent 解析。
+- `everything-down collect <url> [--transcribe] [--no-wait] [--json]`：命令行一站式采集，自动识别类型。
+- `everything-down mcp-config [--client claude|cursor|codex|antigravity]`：输出可直接粘贴的 MCP 配置。
+- `everything-down --version` / `--help`；不带子命令等价 `serve --open`。
+- Windows 双击启动器 `scripts/start-standalone.bat`（检查 Node，缺失时给友好提示）。
+
+#### 新增：MCP 2.0（15 个工具）
+
+在既有 9 个工具（`ed_panel` / `ed_parse` / `ed_download` / `ed_batch` / `ed_tasks` / `ed_author` / `ed_gallery` / `ed_gallery_download` / `ed_settings`）基础上新增 6 个：
+
+- **`ed_collect`**：一站式万能采集。自动识别单视频 / 图文图集 / 作者主页 / 商品 / 批量，可等待下载完成、可自动提取文案，返回完整资产包（任务 id、标题、平台、本地文件、时长、体积、文稿）。
+- **`ed_shop`**：淘宝/天猫、京东、拼多多的商品原图与商品视频，`parse` 看数量、`download` 存本地。
+- **`ed_transcribe`**：给视频提取文案，队列任务和素材库历史素材都能用。
+- **`ed_transcript`**：读文稿，`markdown` 出带时间码的分镜表、`srt` 出字幕、`text` 出纯文本、`json` 出结构化段落。
+- **`ed_library`**：检索本地素材库（关键词/平台/分类/是否有文稿），打分类，导出 Markdown 清单。
+- **`ed_health`**：聚合依赖、登录态、境外网络、缓存、队列活跃数，直接给出「下一步该干什么」。
+
+同时增强既有工具：`ed_batch` 回报去重数、`ed_author` 支持关键词过滤并回报图文保存数、`ed_tasks` 新增 `cancel` / `retry_all` / `clear`、版本号改为动态读取 `package.json`、返回体附带结构化数据块。
+
+#### 新增：平台适配器清单（`lib/adapters/index.js`）
+
+- 14 个平台的能力矩阵单一事实源：抖音、快手、小红书、B站、微博、西瓜、YouTube、TikTok、X、Instagram、Facebook、京东、淘宝/天猫、拼多多。
+- 每个适配器标注分类（video / gallery / author / shop）、域名、是否要登录、是否要代理、走哪个引擎、以及踩坑说明。
+- 提供 `getAdapter` / `listAdapters` / `detectPlatformByUrl` / `supportsGallery` / `supportsAuthor` / `isShopPlatform`。
+- CLI `doctor` 与 MCP `ed_health` 可引用该清单；**不改变 `engine.js` 既有行为**。
+
+#### 新增：开源文档
+
+- `SKILL.md`：给 Claude Code / Cursor / Codex / Antigravity / OpenClaw 的 Agent 使用指南（触发条件、工具选择、平台限制、典型对话）。
+- `docs/CONTRIBUTING_ADAPTER.md`：适配器开发指南（三层结构、三条引擎怎么选、隔离调试端口、防污染红线、已知坑）。
+- README 中英双语重构：Agent-First 定位、两种安装路径（独立 / DSH 插件）、15 工具速查表、Agent 对话示例、版本徽章 0.8.0。
+
+#### 兼容性
+
+- `bin/panel.js` 保留，`package.json` 的 `dsh` 字段、`exports` 字段原样保留，DSH 插件集成不受影响。
+- 既有 9 个 MCP 工具的参数名全部向后兼容。
+- 零新增 npm 运行时依赖，仍然只用 Node.js >= 18 标准库。
+
+## 0.7.0
+
+### 交互与界面全面升级
+
+- **现代双栏工作台 + 浅色/深色主题**：宽屏左右分栏（左输入预览、右实时队列），首屏一眼看完操作与进度；支持一键切换浅色/深色/跟随系统主题；彻底替换原生 `confirm()` / `prompt()` 弹窗为轻量内联弹层。
+- **万能智能输入台**：单条视频默认支持「立即下载」一步入队（自动清空输入框方便连贴），同时保留「先预览」（支持自定义修改文件名后再下载）；贴入抖音作者主页、图文或淘宝/京东/拼多多商品链接时自动弹出智能分流条，一键直达并开始解析。
+- **队列全面可控**：新增状态筛选（全部 / 进行中 / 已完成 / 失败）、关键词搜索、运行中任务随时取消（AbortSignal 立即中断）、一键重试全部失败、按页面作用域清空；增量轮询（`?rev=`）大幅降低空闲后台资源占用。
+- **素材库进化**：新增本地永久缩略图（`.everything-down/thumbs`，支持一键「补全封面」彻底解决在线封面过期裂图）、网格/列表双视图切换、文件存在性与文稿状态检测、批量改分类、直接从素材库提取文案/看文稿/转 MP3/移出或删本地文件，以及一键导出 CSV / Markdown 清单。
+- **作者主页 / 图文 / 网购 / 文稿增强**：作者主页支持关键词搜索、视频/图文/未下载筛选、按点赞/时长排序、已下载徽章标记以及直接保存勾选的图文作品；图文与网购支持内置高清大图灯箱预览；文稿抽屉新增关键词搜索高亮；设置抽屉补齐同名冲突策略（自动编号/跳过/覆盖）、失败自动重试开关、单条默认动作与临时缓存占用查看/一键清理。
+
+### 底层稳定性修复
+
+- **修复全局 `photos` 串片 Bug**：`sniff()` 内改为局部存储，彻底杜绝上一条视频的接口直链污染下一条解析结果。
+- **修复浏览器登录档案抢占与登录态误判**：统一协调普通嗅探、作者主页与网购登录的 `LOGIN_PROFILE` 释放，修复 `listAuthor` 查 Cookie 漏传 `sessionId` 导致永远显示未登录的问题；扫码窗口打开后自动短轮询更新登录状态。
+- **修复订阅下载直链过期、重启卡 `parsing` 状态、标题被壳标题覆盖与版本号不同步**。
+
 ## 未发布
 
 ### 修复

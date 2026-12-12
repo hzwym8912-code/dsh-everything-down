@@ -2,18 +2,19 @@
 
 # Everything Down
 
-**Paste a link. Get the watermark-free video.**
+**Agent-first watermark-free video & e-commerce asset engine**
 
-**Kuaishou and Xiaohongshu included — most downloaders can't do those two.**
+**Kuaishou and Xiaohongshu work too** — most downloaders cannot do these two
 
 [![MIT](https://img.shields.io/badge/license-MIT-2ea44f?style=flat-square)](./LICENSE)
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-0.5.0-f2560d?style=flat-square)]()
+[![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-0.9.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
-<sub>Download → organize → transcribe. Everything runs locally; your video never leaves the machine.</sub>
+<sub>Download → archive → transcript, in one pipeline. Everything runs locally; videos never leave your machine.</sub>
 
 </div>
 
@@ -21,45 +22,114 @@
 
 ## Why this one
 
-Plenty of tools download Douyin. **Almost none handle Kuaishou and Xiaohongshu reliably.**
+Downloaders for Douyin are common. **Ones that reliably handle Kuaishou and Xiaohongshu are rare.**
 
-This plugin does:
+This project is built around those two platforms:
 
-- **Kuaishou**: the desktop page plays a recommended feed instead of the target video. We use the mobile share page with a WeChat UA to get the real stream.
-- **Xiaohongshu**: direct links return 403 unless the Referer is set.
-- **Douyin**: video and audio are separate streams; they get merged automatically.
+- **Kuaishou**: the desktop page only plays the recommendation feed, never the target video — you need the mobile share page plus a WeChat UA.
+- **Xiaohongshu**: media URLs require a Referer header, otherwise a plain request gets 403.
+- **Douyin**: audio and video are two separate streams and must be merged after download.
+
+All of these are solved, and the code comments explain why each workaround exists.
+
+**It is more than a downloader.** It is an asset engine for AI agents: Claude Code, Cursor, Codex, Antigravity and OpenClaw can drive it over MCP, turning "download this clip, extract the script, file it in my library" into one request.
+
+## Three ways to use it
+
+| Mode | For whom | How |
+| --- | --- | --- |
+| **CLI** | Terminal users, scripting | `everything-down serve` / `collect <url>` |
+| **MCP** | People working with AI agents | Hook into Claude Code / Cursor / Codex |
+| **DSH plugin** | Want a GUI plus free local speech-to-text | Install into DSH |
 
 ## Supported platforms
 
-| Platform | Status | Notes |
-| --- | --- | --- |
-| Kuaishou | ✅ | Mobile share page, no watermark |
-| Xiaohongshu | ✅ | Desktop page sniffing, no watermark |
-| Douyin | ✅ | Separate video/audio merged |
-| Bilibili | ✅ | 480P without login, higher when signed in |
-| Weibo / Xigua / X / Instagram / Facebook / YouTube / TikTok | ✅ | Public content |
-| Douyin creator pages / image galleries | ✅ | Douyin, Kuaishou, Xiaohongshu galleries |
+| Platform | Video | Gallery | Creator page | Notes |
+| --- | --- | --- | --- | --- |
+| Kuaishou | ✅ | ✅ | — | Mobile share page, watermark-free |
+| Xiaohongshu | ✅ | ✅ | — | Desktop page sniffing, watermark-free |
+| Douyin | ✅ | ✅ | ✅ | Login required; split streams merged automatically |
+| Bilibili | ✅ | — | — | 480P cap when logged out |
+| Xigua / Weibo | ✅ | — | — | Public content |
+| YouTube / TikTok / X / Instagram / Facebook | ✅ | — | — | Requires access to overseas networks |
+| Taobao / Tmall | — | — | — | Product images ✅, product video usually blocked by anti-bot |
+| JD | — | — | — | Images and video, no login |
+| Pinduoduo | — | — | — | Images ✅, video depends on the listing |
 
-> Douyin now **requires a login** to parse. The home screen has a login banner — scan the QR code once and the session is stored locally.
+> Douyin **requires a login** to parse (logged-out requests hit a captcha wall). Use the login banner on the home screen; the session is stored locally.
 
-## Features
+## 15 MCP tools
 
-| Feature | Description |
+| Tool | Purpose |
 | --- | --- |
-| **Batch paste** | One link per line, dozens at once, auto-detected and queued |
-| **Creator pages** (Douyin) | List every work of a creator, pick and download in bulk |
-| **Library** | Everything downloaded is archived with thumbnails, searchable, filterable by platform or custom category |
-| **Subscriptions** (Douyin) | Follow creators, check for new works, queue them in one click |
-| **Transcripts** | Local speech-to-text (free, offline), export TXT / SRT / storyboard Markdown |
-| **Extract MP3** | One click on any finished video |
-| **Live progress** | Speed, ETA, resume, automatic retries |
-| **Quality presets** | Best / 1080P / 720P / 480P (Bilibili, YouTube and other yt-dlp platforms) |
-| **Open with** | System player / Jianying (CapCut CN) / custom program |
-| **MCP** | Callable from Claude Code, Cursor, Codex and other AI clients |
+| **`ed_collect`** | **One-stop**: detects link type (video / gallery / creator / product / batch), downloads, optionally transcribes, returns local paths and metadata |
+| `ed_shop` | E-commerce images and video (Taobao / JD / Pinduoduo) |
+| `ed_transcribe` | Extract a transcript from a video (queued task or library item) |
+| `ed_transcript` | Read a transcript: storyboard / SRT / plain text / structured JSON |
+| `ed_library` | Search the local library, assign categories, export Markdown |
+| `ed_health` | Diagnostics: dependencies, logins, overseas network, cache usage |
+| `ed_panel` | Get the local workbench URL (login, manual picking) |
+| `ed_parse` | Parse only, no download |
+| `ed_download` / `ed_batch` | Queue one / many links |
+| `ed_tasks` | Queue: status, retry, cancel, remove, open file, retry all, clear |
+| `ed_author` | Douyin creator page listing and bulk download (with keyword filter) |
+| `ed_gallery` / `ed_gallery_download` | Gallery parsing and saving |
+| `ed_settings` | View or change save directory, concurrency, open-with |
 
 ## Install
 
-Requires the DSH (DeepSeek Harness) client.
+### Option A: standalone / any AI agent (no DSH needed)
+
+```bash
+git clone https://github.com/hzwym8912-code/dsh-everything-down.git
+cd dsh-everything-down
+```
+
+**Check the environment first:**
+
+```bash
+node bin/cli.js doctor
+```
+
+**Start the workbench:**
+
+```bash
+node bin/cli.js serve --open
+```
+
+On Windows you can also double-click **`scripts\start-standalone.bat`** (checks Node, starts, opens the browser).
+
+**Connect an AI agent (MCP):**
+
+```bash
+node bin/cli.js mcp-config --client cursor    # also claude / codex / antigravity
+```
+
+Merge the JSON into your client config (`mcp-config` emits local absolute paths, so it works from any clone location). Or write it by hand:
+
+```json
+{
+  "mcpServers": {
+    "everything-down": {
+      "command": "node",
+      "args": ["<clone-dir>/bin/mcp.js"]
+    }
+  }
+}
+```
+
+> You can also launch directly from GitHub without cloning: `"command": "npx", "args": ["-y", "github:hzwym8912-code/dsh-everything-down", "mcp"]` (or `["-y", "dsh-everything-down", "mcp"]` once published to npm).
+
+**Collect from the command line:**
+
+```bash
+node bin/cli.js collect "https://v.douyin.com/xxxxx/" --transcribe
+node bin/cli.js collect "https://item.taobao.com/item.htm?id=123" --json
+```
+
+### Option B: as a DSH plugin (optional)
+
+If you use [DSH](https://github.com/deepseek-ai):
 
 ```powershell
 git clone https://github.com/hzwym8912-code/dsh-everything-down.git
@@ -69,22 +139,75 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 
 Restart the DSH client, then open **http://127.0.0.1:7788**.
 
-External tools (not bundled): **Chrome/Edge**, **ffmpeg** (`winget install Gyan.FFmpeg`), **yt-dlp** (`winget install yt-dlp`).
+Running as a plugin also lets it reuse the host's **local speech recognition model** (SenseVoice) — free, offline, no API key.
 
-## MCP
+Uninstall (including settings and task history):
 
-```json
-{
-  "mcpServers": {
-    "everything-down": {
-      "command": "node",
-      "args": ["<plugin-dir>/bin/mcp.js"]
-    }
-  }
-}
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -PurgeData
 ```
 
-Tools: `ed_parse`, `ed_download`, `ed_batch`, `ed_tasks`, `ed_author`, `ed_gallery`, `ed_settings`, `ed_panel`.
+### External dependencies
+
+Not bundled; `doctor` and the in-app dependency panel will tell you what is missing:
+
+- **Chrome / Edge** — Douyin, Kuaishou and Xiaohongshu need a real browser to sniff streams
+- **ffmpeg** — merging, transcoding, audio extraction: `winget install Gyan.FFmpeg`
+- **yt-dlp** — Bilibili, Weibo, YouTube, TikTok: `winget install yt-dlp`
+
+## Usage
+
+### GUI
+
+1. Open the workbench, go to **Download**
+2. Paste links (one per line, or a whole share message)
+3. Click **Parse** or **Detect and queue**
+4. Finished videos land in **Library**, filterable by platform or your own categories
+5. Click **Extract transcript** for text, then export TXT / SRT / storyboard
+
+### Talking to your agent (with MCP connected)
+
+> **You**: Download this Douyin clip and extract the script: `https://v.douyin.com/xxxxx/`
+
+The agent calls `ed_collect` with `transcribe: true`, then reports the file path, duration and character count, and asks whether you want the full storyboard.
+
+> **You**: I want the images and video from this Taobao listing
+
+The agent calls `ed_shop`. If the product video is unavailable (Taobao anti-bot), it says so plainly and suggests saving it from the mobile app.
+
+> **You**: Where is that video about "early rising" I downloaded before?
+
+The agent searches `ed_library` and gives you the local path.
+
+## Features
+
+| Feature | Description |
+| --- | --- |
+| **Auto update check** | Silently checks for a new version on launch (6h cache); a badge appears in the top bar and one click updates |
+| **Batch paste** | One link per line, dozens at once, auto-detected and queued |
+| **Creator pages** (Douyin) | List every work, pick and download in bulk, keyword filter |
+| **Library** | Automatic archive with thumbnails, search, platform/category filters, export |
+| **Subscriptions** (Douyin) | Follow creators, check for new works, queue in one click |
+| **Transcripts** | Local speech-to-text (free, offline), export TXT / SRT / storyboard |
+| **Product assets** | Taobao / JD / Pinduoduo product images and video |
+| **Extract MP3** | One click on any finished video |
+| **Live progress** | Speed, ETA, resume, automatic retries |
+| **Quality presets** | Best / 1080P / 720P / 480P (Bilibili, YouTube, other yt-dlp platforms) |
+| **Open with** | System player / Jianying / custom program |
+
+## Updating
+
+New versions show up automatically. You can also update by hand:
+
+```bash
+node bin/cli.js update --check    # just check
+node bin/cli.js update            # update if there is a new version
+```
+
+- **Git install**: refuses to update when the working tree has uncommitted changes — your edits are never overwritten.
+- **Zip install**: backs up program files to `~/.everything-down/update-backup/` first, then overwrites; rolls back automatically on failure.
+- Only program files (`lib/`, `bin/`, `scripts/`, docs) are touched. **Your downloads, library and login sessions are never modified.**
+- Standalone builds restart themselves and refresh the page; the DSH plugin build asks you to restart the DSH client.
 
 ## FAQ
 
@@ -94,7 +217,13 @@ Tools: `ed_parse`, `ed_download`, `ed_batch`, `ed_tasks`, `ed_author`, `ed_galle
 
 **Where are the files?** Default `D:\下载\短视频\{platform}\`, configurable in Settings.
 
+**Why is Taobao product video unavailable?** Taobao treats automated browsers as anomalous, downgrades the page, and stops serving video data. Headless, fingerprint-spoofed and headful offscreen browsers were all blocked. Product images are unaffected. Save Taobao product video from the mobile app instead.
+
 **Can it download private or paid content?** No. Only what your own session can already open.
+
+**Why is Bilibili capped at 480P?** That is the logged-out limit. Log into a Bilibili profile for higher quality.
+
+**How do I add a platform?** See [docs/CONTRIBUTING_ADAPTER.md](./docs/CONTRIBUTING_ADAPTER.md); adding one usually touches two files.
 
 ## License
 
@@ -103,5 +232,5 @@ Tools: `ed_parse`, `ed_download`, `ed_batch`, `ed_tasks`, `ed_author`, `ed_galle
 ---
 
 <div align="center">
-<sub>中文说明：<a href="./README.md">README.md</a></sub>
+<sub>Chinese: <a href="./README.md">README.md</a> · Changelog: <a href="./CHANGELOG.md">CHANGELOG.md</a></sub>
 </div>

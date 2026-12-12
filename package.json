@@ -1,25 +1,53 @@
 {
   "name": "dsh-everything-down",
-  "version": "0.6.0",
-  "description": "Everything down —— 抖音/快手/小红书无水印下载，带本地面板（单条解析、作者主页批量、图文、素材库、博主订阅、网购商品图、下载队列、语音转写）。",
-  "private": true,
+  "version": "0.9.0",
+  "description": "Everything Down —— Agent-First 短视频 + 电商无水印素材引擎。CLI / MCP 2.0 / 本地工作台三合一，可独立运行，也可作为 DSH 插件（自动复用宿主本地语音识别）。",
   "type": "module",
+  "engines": {
+    "node": ">=18"
+  },
+  "keywords": [
+    "mcp",
+    "ai-agent",
+    "video-downloader",
+    "douyin",
+    "kuaishou",
+    "xiaohongshu",
+    "taobao",
+    "jd",
+    "pinduoduo",
+    "transcription"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/hzwym8912-code/dsh-everything-down.git"
+  },
+  "homepage": "https://github.com/hzwym8912-code/dsh-everything-down#readme",
+  "bugs": {
+    "url": "https://github.com/hzwym8912-code/dsh-everything-down/issues"
+  },
   "main": "lib/index.js",
   "bin": {
-    "everything-down": "bin/panel.js",
+    "everything-down": "bin/cli.js",
     "everything-down-mcp": "bin/mcp.js"
   },
   "exports": {
     ".": "./lib/index.js",
     "./server": "./lib/server.js",
     "./client": "./lib/client.js",
+    "./adapters": "./lib/adapters/index.js",
     "./package.json": "./package.json"
   },
   "files": [
     "lib",
     "bin",
+    "scripts",
+    "assets",
     "cordis.patch.yml",
-    "README.md"
+    "SKILL.md",
+    "README.md",
+    "README.en.md",
+    "LICENSE"
   ],
   "license": "MIT",
   "dsh": {

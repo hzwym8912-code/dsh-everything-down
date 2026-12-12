@@ -23,8 +23,9 @@ lib/*.bak-*
 Thumbs.db
 desktop.ini
 
-# 内部交接笔记（不发布）
+# 内部交接笔记与派单草稿（不发布）
 HANDOFF.md
+docs/tasks/
 
 # 本地配置（如果有）
 .env

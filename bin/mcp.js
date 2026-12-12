@@ -1,29 +1,43 @@
 #!/usr/bin/env node
 /**
- * Everything down — MCP server（stdio）
+ * Everything down — MCP 2.0 Server（stdio）
  *
- * 给 Codex / WorkBuddy / Claude Desktop 这类支持 MCP 的客户端用。
- * 这一层只做"翻译"：所有活交给本机面板（127.0.0.1:7788）干，
+ * 给 Claude Code / Cursor / Codex / Antigravity / OpenClaw 这类支持 MCP 的客户端用。
+ * 这一层只做"翻译"：所有活交给本机面板（默认 127.0.0.1:7788，可被 ED_PORT 覆盖）干，
  * 队列、去重、下载、转写都在面板里，不另起一套，避免两边抢同一个任务文件。
  *
  * 协议：JSON-RPC 2.0，逐行分隔（MCP stdio transport）。
  * stdout 只能输出协议消息，日志一律走 stderr。
+ *
+ * 15 个工具：
+ *   既有 9 个：ed_panel / ed_parse / ed_download / ed_batch / ed_tasks / ed_author / ed_gallery / ed_gallery_download / ed_settings
+ *   新增 6 个：ed_collect / ed_shop / ed_transcribe / ed_transcript / ed_library / ed_health
  */
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
 import { dirname, join } from 'node:path'
+import { tmpdir } from 'node:os'
 import { createInterface } from 'node:readline'
+import { readFileSync, writeFileSync, unlinkSync } from 'node:fs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
+const PKG = JSON.parse(readFileSync(join(HERE, '..', 'package.json'), 'utf8'))
+const VERSION = String(PKG.version || '0.0.0')
 const PANEL_SCRIPT = join(HERE, 'panel.js')
-// 面板端口从 7788 起找；ED_MCP_PORT_BASE 可改起点（多套环境并存时用）
-const PORT_BASE = Number(process.env.ED_MCP_PORT_BASE || 7788)
+
+// 面板端口：显式指定（ED_PORT / ED_MCP_PORT_BASE）就只在那一带找，避免误连到 DSH 宿主的面板；
+// 都没设才从 7788 起找（和插件默认一致）。
+const EXPLICIT_PORT = Number(process.env.ED_MCP_PORT_BASE || process.env.ED_PORT || 0)
+const PORT_BASE = EXPLICIT_PORT || 7788
 const PORTS = []
 for (let p = PORT_BASE; p <= PORT_BASE + 12; p++) PORTS.push(p)
-const VERSION = '0.4.0'
 
 let panelUrl = ''
 let starting = null
+let panelChild = null
+
+// 自己拉起来的面板 pid 记在临时目录，便于测试/CI 精确回收（不按端口杀进程）
+const PANEL_PID_FILE = join(tmpdir(), 'everything-down-mcp-panel.pid')
 
 function sleep(ms) { return new Promise(function (r) { setTimeout(r, ms) }) }
 function log(msg) { try { process.stderr.write('[everything-down-mcp] ' + msg + '\n') } catch (e) {} }
@@ -49,7 +63,7 @@ async function findPanel() {
   return ''
 }
 
-/** 有面板就复用；没有就自己拉一个（用独立任务文件，免得和 DSH 面板互相覆盖） */
+/** 有面板就复用；没有就自己拉一个（独立任务文件，免得和 DSH 面板互相覆盖） */
 async function ensurePanel() {
   if (panelUrl) return panelUrl
   if (starting) return starting
@@ -64,8 +78,13 @@ async function ensurePanel() {
     const child = spawn(process.execPath, [PANEL_SCRIPT, String(PORTS[0])], {
       detached: true,
       stdio: 'ignore',
-      env: Object.assign({}, process.env, { ED_TASKS_SUFFIX: '-mcp' })
+      env: Object.assign({}, process.env, {
+        // 父进程指定了测试后缀就用它的，否则用 -mcp 与真实数据隔离
+        ED_TASKS_SUFFIX: process.env.ED_TASKS_SUFFIX || '-mcp'
+      })
     })
+    panelChild = child
+    try { writeFileSync(PANEL_PID_FILE, String(child.pid || ''), 'utf8') } catch (e) {}
     child.unref()
     for (let i = 0; i < 60; i++) {
       await sleep(500)
@@ -81,6 +100,18 @@ async function ensurePanel() {
   return starting
 }
 
+// 测试/CI 场景：ED_MCP_KILL_PANEL_ON_EXIT=1 时，退出前把自己拉起来的面板关掉，不留孤儿
+function killOwnPanel() {
+  if (process.env.ED_MCP_KILL_PANEL_ON_EXIT !== '1') return
+  if (!panelChild || panelChild.killed) return
+  try { panelChild.kill() } catch (e) {}
+  panelChild = null
+  try { unlinkSync(PANEL_PID_FILE) } catch (e) {}
+}
+process.on('exit', killOwnPanel)
+process.on('SIGTERM', function () { killOwnPanel(); process.exit(0) })
+process.on('SIGINT', function () { killOwnPanel(); process.exit(0) })
+
 async function api(path, opts) {
   const base = await ensurePanel()
   const init = Object.assign({ cache: 'no-store' }, opts || {})
@@ -93,7 +124,63 @@ async function api(path, opts) {
   try { return JSON.parse(text) } catch (e) { return { ok: false, message: text.slice(0, 300) } }
 }
 
-// ------------------------------------------------------------------ 工具实现
+/** 拿纯文本响应（分镜表 / SRT / TXT / Markdown 导出都是 text 不是 JSON） */
+async function apiRaw(path) {
+  const base = await ensurePanel()
+  const r = await fetch(base + path, { cache: 'no-store' })
+  const text = await r.text()
+  return { ok: r.ok, status: r.status, text: text }
+}
+
+// ------------------------------------------------------------------ 小工具
+
+function fmtBytes(n) {
+  const v = Number(n) || 0
+  if (v < 1024) return v + ' B'
+  if (v < 1048576) return (v / 1024).toFixed(1) + ' KB'
+  if (v < 1073741824) return (v / 1048576).toFixed(1) + ' MB'
+  return (v / 1073741824).toFixed(2) + ' GB'
+}
+
+/** 摘要 + 紧凑 JSON 数据块，便于 Agent 既看人话又拿结构化数据 */
+function withJson(summary, data) {
+  if (!data) return summary
+  let json = ''
+  try { json = JSON.stringify(data) } catch (e) { json = '' }
+  if (!json) return summary
+  return summary + '\n\n```json\n' + json + '\n```'
+}
+
+/** 轮询任务直到 done / error / cancelled */
+async function waitTask(id, timeoutMs) {
+  const deadline = Date.now() + (timeoutMs || 180000)
+  let last = null
+  while (Date.now() < deadline) {
+    const st = await api('/api/state')
+    const t = (st.tasks || []).find(function (x) { return x.id === id })
+    if (t) {
+      last = t
+      if (t.status === 'done' || t.status === 'error' || t.status === 'cancelled') return t
+    }
+    await sleep(1500)
+  }
+  return last
+}
+
+/** 轮询文稿直到有内容 */
+async function waitTranscript(id, timeoutMs) {
+  const deadline = Date.now() + (timeoutMs || 180000)
+  let lastErr = ''
+  while (Date.now() < deadline) {
+    const r = await api('/api/transcript?id=' + encodeURIComponent(id))
+    if (r && r.ok && r.transcript) return r.transcript
+    lastErr = (r && r.message) || ''
+    await sleep(2000)
+  }
+  return { error: lastErr || '等待超时' }
+}
+
+// ------------------------------------------------------------------ 既有 9 个工具
 
 async function toolPanel() {
   const url = await ensurePanel()
@@ -110,7 +197,12 @@ async function toolParse(args) {
   }
   const line = '《' + (r.title || '未命名') + '》' + (r.platform ? ' · ' + r.platform : '') +
     (r.duration ? ' · ' + r.duration + ' 秒' : '') + (r.note ? '\n' + r.note : '')
-  return { text: line + '\n要下载就调 ed_download。', data: r }
+  return {
+    text: withJson(line + '\n要下载就调 ed_download。', {
+      platform: r.platform, title: r.title, duration: r.duration, thumbnail: r.thumbnail || ''
+    }),
+    data: r
+  }
 }
 
 async function toolDownload(args) {
@@ -120,7 +212,10 @@ async function toolDownload(args) {
   if (args.filename) body.filename = String(args.filename).replace(/\.mp4$/i, '')
   const r = await api('/api/download', { method: 'POST', body: body })
   if (!r.ok) return { text: '入队失败：' + (r.message || ''), error: true }
-  return { text: '已入队：' + (r.task.title || r.task.url) + '\n任务 id：' + r.task.id + '\n用 ed_tasks 查进度。', data: r.task }
+  return {
+    text: withJson('已入队：' + (r.task.title || r.task.url) + '\n任务 id：' + r.task.id + '\n用 ed_tasks 查进度。', { taskId: r.task.id }),
+    data: r.task
+  }
 }
 
 async function toolBatch(args) {
@@ -128,11 +223,19 @@ async function toolBatch(args) {
   if (!text) throw new Error('要传 text（可多行链接）')
   const r = await api('/api/batch', { method: 'POST', body: { text: text } })
   if (!r.ok) return { text: '入队失败：' + (r.message || ''), error: true }
-  return { text: '已入队 ' + r.count + ' 条，用 ed_tasks 查进度。', data: r }
+  const dup = Number(r.dup) || 0
+  return {
+    text: withJson(
+      '已入队 ' + r.count + ' 条' + (dup ? '，跳过重复 ' + dup + ' 条' : '') + '，用 ed_tasks 查进度。',
+      { count: r.count, dup: dup, ids: Array.isArray(r.ids) ? r.ids : [] }
+    ),
+    data: r
+  }
 }
 
 async function toolTasks(args) {
   const action = String(args.action || 'list')
+
   if (action === 'list') {
     const st = await api('/api/state')
     const all = st.tasks || []
@@ -142,12 +245,38 @@ async function toolTasks(args) {
       return '[' + t.status + '] ' + String(t.title || t.url).slice(0, 40) + ' · ' + pct + '%' +
         (t.error ? ' — ' + t.error : '')
     })
-    return { text: '共 ' + all.length + ' 条（显示最近 ' + list.length + '）\n' + lines.join('\n') }
+    const run = all.filter(function (t) { return t.status === 'running' || t.status === 'pending' || t.status === 'parsing' }).length
+    return {
+      text: '共 ' + all.length + ' 条（进行中 ' + run + '，显示最近 ' + list.length + '）\n' + lines.join('\n'),
+      data: { total: all.length, running: run, tasks: list.map(function (t) {
+        return { id: t.id, status: t.status, title: t.title, pct: t.total ? Math.round(t.got / t.total * 100) : (t.status === 'done' ? 100 : 0) }
+      }) }
+    }
   }
+
+  if (action === 'retry_all') {
+    const r = await api('/api/tasks/retry-all', { method: 'POST', body: { scope: args.scope || 'all' } })
+    if (!r.ok) return { text: '重试失败：' + (r.message || ''), error: true }
+    return { text: '已重新排队 ' + r.count + ' 条失败任务。', data: { count: r.count } }
+  }
+
+  if (action === 'clear') {
+    const r = await api('/api/tasks/clear', { method: 'POST', body: { scope: args.scope || 'all' } })
+    if (!r.ok) return { text: '清空失败：' + (r.message || ''), error: true }
+    return { text: '已清空已结束的任务。', data: { remaining: (r.tasks || []).length } }
+  }
+
   const id = String(args.id || '').trim()
   if (!id) throw new Error('这个操作要传 id')
+  if (['retry', 'cancel', 'remove', 'open'].indexOf(action) < 0) {
+    throw new Error('不支持的操作：' + action + '（可用 list / retry / cancel / remove / open / retry_all / clear）')
+  }
   const r = await api('/api/task', { method: 'POST', body: { id: id, action: action } })
-  return { text: r.ok ? ('已' + action + '：' + (r.message || (r.task && r.task.title) || id)) : ('操作失败：' + (r.message || '')), error: !r.ok }
+  return {
+    text: r.ok ? ('已' + action + '：' + (r.message || (r.task && r.task.title) || id)) : ('操作失败：' + (r.message || '')),
+    error: !r.ok,
+    data: r.ok ? { id: id, action: action } : undefined
+  }
 }
 
 async function authorResolve(url) {
@@ -172,21 +301,40 @@ async function toolAuthor(args) {
   if (!url) throw new Error('要传作者主页 url')
   const got = await authorResolve(url)
   const a = got.job.author || {}
-  const head = '《' + (a.nickname || '作者') + '》主页 ' + (a.awemeCount || got.videos.length) + ' 条，抓到 ' + got.videos.length + ' 条' +
+  let videos = got.videos
+  // 关键词过滤：标题命中才算（Agent 常见诉求：只挑某个选题的作品）
+  const kw = String(args.keyword || '').trim()
+  if (kw) {
+    videos = videos.filter(function (v) { return String(v.title || '').indexOf(kw) >= 0 })
+  }
+  const head = '《' + (a.nickname || '作者') + '》主页 ' + (a.awemeCount || got.videos.length) + ' 条，抓到 ' + videos.length + ' 条' +
+    (kw ? '（关键词「' + kw + '」）' : '') +
     (got.job.loggedIn ? '' : '（未登录，只有前几条；让用户在面板点「登录抖音」扫码）')
+
   if (String(args.action || 'list') !== 'download') {
-    const sample = got.videos.slice(0, 20).map(function (v, i) {
+    const sample = videos.slice(0, 20).map(function (v, i) {
       return (i + 1) + '. ' + String(v.title || '无标题').slice(0, 36)
     })
-    return { text: head + '\n' + sample.join('\n'), data: { author: a, total: got.videos.length } }
+    return {
+      text: head + '\n' + sample.join('\n'),
+      data: { author: a.nickname || '', total: videos.length, videos: videos.slice(0, 20).map(function (v) {
+        return { id: v.id, title: v.title, duration: v.duration, images: (v.imageUrls || []).length }
+      }) }
+    }
   }
+
   const limit = Number(args.limit || 0)
-  const ids = limit > 0 ? got.videos.slice(0, limit).map(function (v) { return v.id }) : []
+  const ids = limit > 0 ? videos.slice(0, limit).map(function (v) { return v.id }) : videos.map(function (v) { return v.id })
   const r = await api('/api/author/download', { method: 'POST', body: { id: got.id, ids: ids } })
   if (!r.ok) return { text: '入队失败：' + (r.message || ''), error: true }
   return {
-    text: head + '\n已排入下载 ' + r.queued + ' 条' + (r.dup ? '，跳过重复 ' + r.dup + ' 条' : '') +
-      (r.skipped ? '，图文暂不支持 ' + r.skipped + ' 条' : '') + '\n用 ed_tasks 查进度。',
+    text: withJson(
+      head + '\n已排入下载 ' + r.queued + ' 条' +
+      (r.galleries ? '，图文保存 ' + r.galleries + ' 组' : '') +
+      (r.dup ? '，跳过重复 ' + r.dup + ' 条' : '') +
+      (r.skipped ? '，跳过 ' + r.skipped + ' 条' : '') + '\n用 ed_tasks 查进度。',
+      { queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, skipped: r.skipped || 0 }
+    ),
     data: r
   }
 }
@@ -200,7 +348,7 @@ async function toolGallery(args) {
   const urls = r.images.slice(0, 10).map(function (x, i) { return (i + 1) + '. ' + x.url })
   return {
     text: head + '\n' + urls.join('\n') + (r.images.length > 10 ? '\n…' : '') +
-      '\n要保存用 ed_gallery_download（images 传这些 url）。',
+      '\n要保存用 ed_gallery_download（images 传这些 url），或直接用 ed_collect 一步到位。',
     data: { platform: r.platform, title: r.title, count: r.images.length }
   }
 }
@@ -216,7 +364,11 @@ async function toolGalleryDownload(args) {
   }
   const r = await api('/api/gallery/download', { method: 'POST', body: body })
   if (!r.ok) return { text: '保存失败：' + (r.message || ''), error: true }
-  return { text: '已保存 ' + r.saved + ' 张' + (r.failed ? '，失败 ' + r.failed + ' 张' : '') + '\n目录：' + r.dir, data: r }
+  return {
+    text: withJson('已保存 ' + r.saved + ' 张' + (r.failed ? '，失败 ' + r.failed + ' 张' : '') + '\n目录：' + r.dir,
+      { dir: r.dir, saved: r.saved, failed: r.failed }),
+    data: r
+  }
 }
 
 async function toolSettings(args) {
@@ -224,18 +376,484 @@ async function toolSettings(args) {
     const r = await api('/api/settings', { method: 'POST', body: args.set })
     if (!r.ok) return { text: '保存失败：' + (r.message || ''), error: true }
     const s = r.settings || {}
-    return { text: '已保存。当前关键设置：保存目录 ' + (s.saveDir || '') + ' · 并发 ' + (s.concurrency || '') + ' · 打开方式 ' + (s.openWith || 'default') }
+    return {
+      text: '已保存。当前关键设置：保存目录 ' + (s.saveDir || '') + ' · 并发 ' + (s.concurrency || '') + ' · 打开方式 ' + (s.openWith || 'default'),
+      data: { saveDir: s.saveDir, concurrency: s.concurrency, openWith: s.openWith }
+    }
   }
   const r = await api('/api/settings')
   const s = r.settings || {}
   return {
     text: '保存目录：' + (s.saveDir || '') + '\n按平台分文件夹：' + !!s.byPlatform + '\n并发：' + (s.concurrency || '') +
       '\n打开方式：' + (s.openWith || 'default') + '\n下载后自动转写：' + !!(s.transcribe && s.transcribe.enabled) +
-      '\n（要改就调 ed_settings 带 set，例如 {"set":{"concurrency":4}}）'
+      '\n（要改就调 ed_settings 带 set，例如 {"set":{"concurrency":4}}）',
+    data: {
+      saveDir: s.saveDir, byPlatform: !!s.byPlatform, concurrency: s.concurrency,
+      openWith: s.openWith || 'default', autoTranscribe: !!(s.transcribe && s.transcribe.enabled)
+    }
   }
 }
 
+// ------------------------------------------------------------------ 新增 6 个工具
+
+async function toolCollect(args) {
+  const raw = String(args.url || '').trim()
+  if (!raw) throw new Error('要传 url（链接或整段分享文案）')
+  const doWait = args.wait !== false
+  const wantTranscript = args.transcribe === true
+  const limit = Math.max(1, Math.min(200, Number(args.limit) || 5))
+
+  const insp = await api('/api/inspect', { method: 'POST', body: { text: raw } })
+  const kind = String((insp && insp.kind) || 'video')
+  const platform = String((insp && insp.platform) || '')
+
+  // 电商商品：解析 + 全量保存原图/视频
+  if (kind === 'shop') {
+    const p = await api('/api/shop/parse', { method: 'POST', body: { url: raw } })
+    if (!p.ok) return { text: '商品解析失败：' + (p.message || ''), error: true }
+    if (!p.images.length && !p.videos.length) {
+      return { text: '《' + p.title + '》没抓到图和视频（可能要登录，或链接不是商品详情页）。', error: true }
+    }
+    const d = await api('/api/shop/download', {
+      method: 'POST', body: { title: p.title, images: p.images, videos: p.videos }
+    })
+    if (!d.ok) return { text: '商品保存失败：' + (d.message || ''), error: true }
+    return {
+      text: withJson(
+        '《' + p.title + '》' + p.platform + ' 商品\n保存 ' + d.saved + ' 个（失败 ' + d.failed + '）\n目录：' + d.dir,
+        { kind: 'shop', platform: p.platform, title: p.title, dir: d.dir, saved: d.saved, failed: d.failed,
+          images: p.images.length, videos: p.videos.length }
+      ),
+      data: d
+    }
+  }
+
+  // 图文图集：解析 + 全量保存原图
+  if (kind === 'gallery') {
+    const g = await api('/api/gallery', { method: 'POST', body: { url: raw } })
+    if (!g.ok) return { text: '图文解析失败：' + (g.message || ''), error: true }
+    const d = await api('/api/gallery/download', {
+      method: 'POST',
+      body: { url: raw, platform: g.platform, title: g.title, images: g.images.map(function (x) { return x.url }) }
+    })
+    if (!d.ok) return { text: '图文保存失败：' + (d.message || ''), error: true }
+    return {
+      text: withJson(
+        '《' + String(g.title || '图文').slice(0, 40) + '》' + g.platform + ' 图文\n保存 ' + d.saved + ' 张（失败 ' + d.failed + '）\n目录：' + d.dir,
+        { kind: 'gallery', platform: g.platform, title: g.title, dir: d.dir, saved: d.saved, failed: d.failed, images: g.images.length }
+      ),
+      data: d
+    }
+  }
+
+  // 作者主页：只下前 limit 条，防止 Agent 误下一千条
+  if (kind === 'author') {
+    const got = await authorResolve(raw)
+    const a = got.job.author || {}
+    const vids = got.videos.slice(0, limit)
+    if (!vids.length) return { text: '作者主页没抓到作品（可能要登录抖音）。', error: true }
+    const r = await api('/api/author/download', {
+      method: 'POST', body: { id: got.id, ids: vids.map(function (v) { return v.id }) }
+    })
+    if (!r.ok) return { text: '作者批量下载失败：' + (r.message || ''), error: true }
+    const queuedIds = []
+    if (doWait) {
+      const st = await api('/api/state')
+      const mine = (st.tasks || []).filter(function (t) { return t.via === 'author' })
+      mine.forEach(function (t) { if (queuedIds.length < 50) queuedIds.push(t.id) })
+    }
+    return {
+      text: withJson(
+        '《' + (a.nickname || '作者') + '》下载前 ' + vids.length + ' 条\n已排入 ' + r.queued + ' 条' +
+        (r.galleries ? '，图文 ' + r.galleries + ' 组' : '') + (r.dup ? '，重复跳过 ' + r.dup : '') +
+        '\n用 ed_tasks 查进度；要全量请到面板「作者主页」里勾选。',
+        { kind: 'author', author: a.nickname || '', queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, limit: limit }
+      ),
+      data: r
+    }
+  }
+
+  // 多条链接：批量入队（默认不阻塞等全部，交给队列慢慢跑）
+  if (kind === 'batch') {
+    const r = await api('/api/batch', { method: 'POST', body: { text: raw } })
+    if (!r.ok) return { text: '批量入队失败：' + (r.message || ''), error: true }
+    return {
+      text: withJson(
+        '识别到 ' + (insp.count || 0) + ' 条链接，已入队 ' + r.count + ' 条' + (r.dup ? '，跳过重复 ' + r.dup : '') +
+        '\n用 ed_tasks 查进度。',
+        { kind: 'batch', count: r.count, dup: r.dup || 0, ids: Array.isArray(r.ids) ? r.ids : [] }
+      ),
+      data: r
+    }
+  }
+
+  // 单条视频：入队 → 可选等待 → 可选转写
+  const body = { url: raw }
+  if (args.filename) body.filename = String(args.filename).replace(/\.mp4$/i, '')
+  const dr = await api('/api/download', { method: 'POST', body: body })
+  if (!dr.ok) return { text: '入队失败：' + (dr.message || ''), error: true }
+  const taskId = dr.task.id
+
+  if (!doWait) {
+    return {
+      text: withJson('已入队「' + (dr.task.title || '未命名') + '」，任务 id：' + taskId + '\n用 ed_tasks 查进度，下完再调 ed_transcribe 提取文案。',
+        { kind: 'video', taskId: taskId, status: 'queued' }),
+      data: { taskId: taskId }
+    }
+  }
+
+  const t = await waitTask(taskId, 180000)
+  if (!t) {
+    return {
+      text: withJson('任务 ' + taskId + ' 超过 180 秒还没结束，继续在后台跑。用 ed_tasks 查进度。',
+        { kind: 'video', taskId: taskId, status: 'timeout' })
+    }
+  }
+  if (t.status !== 'done') {
+    return {
+      text: withJson('下载' + (t.status === 'error' ? '失败' : '已取消') + '：' + (t.title || taskId) +
+        (t.error ? '\n原因：' + t.error : ''),
+        { kind: 'video', taskId: taskId, status: t.status, error: t.error || '' }),
+      error: t.status === 'error'
+    }
+  }
+
+  const bundle = {
+    kind: 'video', taskId: taskId, platform: t.platform || platform, title: t.title || '',
+    file: t.file || '', thumb: t.thumbnail || '', duration: Number(t.duration) || 0,
+    bytes: Number(t.got) || 0, status: 'done'
+  }
+  let extra = ''
+
+  if (wantTranscript) {
+    const tr = await api('/api/transcribe', { method: 'POST', body: { id: taskId } })
+    if (!tr.ok) {
+      extra = '\n（转写没启动：' + (tr.message || '') + '）'
+    } else {
+      const doc = await waitTranscript(taskId, 180000)
+      if (doc && !doc.error) {
+        bundle.transcriptText = String(doc.text || '').slice(0, 2000)
+        bundle.transcriptChars = Number(doc.chars) || String(doc.text || '').length
+        bundle.transcriptSegmentsCount = (doc.segments || []).length
+        extra = '\n已提取文案 ' + bundle.transcriptChars + ' 字 / ' + bundle.transcriptSegmentsCount + ' 段（要完整分镜表调 ed_transcript）'
+      } else {
+        extra = '\n（转写等待超时或未配置语音服务）'
+      }
+    }
+  }
+
+  return {
+    text: withJson(
+      '下好了：《' + (bundle.title || '未命名') + '》' + (bundle.platform ? ' · ' + bundle.platform : '') +
+      (bundle.duration ? ' · ' + bundle.duration + ' 秒' : '') + ' · ' + fmtBytes(bundle.bytes) +
+      '\n文件：' + bundle.file + extra,
+      bundle
+    ),
+    data: bundle
+  }
+}
+
+async function toolShop(args) {
+  const raw = String(args.url || '').trim()
+  if (!raw) throw new Error('要传 url（淘宝/天猫/京东/拼多多链接或口令）')
+  const action = String(args.action || 'parse')
+  const includeVideos = args.includeVideos !== false
+  const p = await api('/api/shop/parse', { method: 'POST', body: { url: raw } })
+  if (!p.ok) return { text: '商品解析失败：' + (p.message || ''), error: true }
+
+  if (action !== 'download') {
+    const head = '《' + String(p.title || '商品').slice(0, 50) + '》' + p.platform +
+      '\n图片 ' + p.images.length + ' 张，视频 ' + p.videos.length + ' 个'
+    const preview = p.images.slice(0, 5).map(function (x, i) { return (i + 1) + '. ' + x.url })
+    return {
+      text: withJson(head + '\n' + preview.join('\n') + (p.images.length > 5 ? '\n…' : '') +
+        '\n要保存调 ed_shop 带 action="download"。',
+        { platform: p.platform, title: p.title, images: p.images.length, videos: p.videos.length, url: p.url || '' }),
+      data: { platform: p.platform, title: p.title, images: p.images.length, videos: p.videos.length }
+    }
+  }
+
+  const maxImages = Number(args.maxImages) || 0
+  const images = maxImages > 0 ? p.images.slice(0, maxImages) : p.images
+  const videos = includeVideos ? p.videos : []
+  if (!images.length && !videos.length) return { text: '没有可保存的内容。', error: true }
+
+  const d = await api('/api/shop/download', {
+    method: 'POST', body: { title: p.title, images: images, videos: videos }
+  })
+  if (!d.ok) return { text: '保存失败：' + (d.message || ''), error: true }
+  return {
+    text: withJson(
+      '《' + String(p.title || '商品').slice(0, 50) + '》保存完成\n成功 ' + d.saved + ' 个，失败 ' + d.failed + ' 个\n目录：' + d.dir,
+      { dir: d.dir, saved: d.saved, failed: d.failed, images: images.length, videos: videos.length }
+    ),
+    data: d
+  }
+}
+
+async function toolTranscribe(args) {
+  const id = String(args.id || '').trim()
+  if (!id) throw new Error('要传 id（队列任务 id 或素材库 id）')
+  const doWait = args.wait !== false
+
+  // 先当作队列任务；不在队列就回退到素材库（历史素材也能一键转写）
+  let r = await api('/api/transcribe', { method: 'POST', body: { id: id } })
+  let via = 'queue'
+  if (!r.ok) {
+    const r2 = await api('/api/library/transcribe', { method: 'POST', body: { id: id } })
+    if (!r2.ok) {
+      return { text: '转写没启动：' + (r2.message || r.message || ''), error: true }
+    }
+    r = r2
+    via = 'library'
+  }
+
+  if (!doWait) {
+    return { text: '已开始提取文案（' + via + '），完成后再调 ed_transcript 读结果。', data: { id: id, via: via } }
+  }
+
+  const doc = await waitTranscript(id, 180000)
+  if (doc && !doc.error) {
+    const chars = Number(doc.chars) || String(doc.text || '').length
+    const segs = (doc.segments || []).length
+    return {
+      text: withJson(
+        '文案提取完成：' + chars + ' 字' + (segs ? ' / ' + segs + ' 段（带时间码）' : '（无时间码）') +
+        '\n要完整文稿调 ed_transcript（format=markdown 出分镜表）。\n\n' + String(doc.text || '').slice(0, 600),
+        { id: id, chars: chars, segments: segs }
+      ),
+      data: { id: id, chars: chars, segments: segs }
+    }
+  }
+  return { text: '文案还在提取（或没配语音服务）。稍后再调 ed_transcript 读，参数 id=' + id, error: true }
+}
+
+async function toolTranscript(args) {
+  const id = String(args.id || '').trim()
+  if (!id) throw new Error('要传 id')
+  const format = String(args.format || 'markdown').toLowerCase()
+  const enc = encodeURIComponent(id)
+
+  if (format === 'json') {
+    const r = await api('/api/transcript?id=' + enc)
+    if (!r.ok) return { text: '还没有文稿：' + (r.message || ''), error: true }
+    const d = r.transcript || {}
+    return {
+      text: withJson('《' + (d.title || '文稿') + '》' + (Number(d.chars) || 0) + ' 字 / ' + ((d.segments || []).length) + ' 段',
+        {
+          id: id,
+          title: d.title || '',
+          chars: Number(d.chars) || String(d.text || '').length,
+          seconds: Number(d.seconds) || 0,
+          provider: d.provider || '',
+          text: String(d.text || ''),
+          segments: Array.isArray(d.segments) ? d.segments : []
+        }),
+      data: d
+    }
+  }
+
+  const suffix = format === 'srt' ? 'srt' : (format === 'text' || format === 'txt' ? 'txt' : 'md')
+  const r = await apiRaw('/api/transcript/' + suffix + '?id=' + enc)
+  if (!r.ok) return { text: '还没有文稿（先调 ed_transcribe 提取）。', error: true }
+  const body = String(r.text || '')
+  return {
+    text: '```' + (suffix === 'md' ? 'markdown' : (suffix === 'srt' ? 'srt' : 'text')) + '\n' + body + '\n```',
+    data: { id: id, format: suffix, chars: body.length }
+  }
+}
+
+async function toolLibrary(args) {
+  const action = String(args.action || 'list')
+
+  if (action === 'set_category') {
+    const id = String(args.id || '').trim()
+    if (!id) throw new Error('set_category 要传 id')
+    const r = await api('/api/library/category', { method: 'POST', body: { id: id, category: String(args.category || '') } })
+    if (!r.ok) return { text: '设置分类失败：' + (r.message || ''), error: true }
+    return { text: '已把素材 ' + id + ' 归到「' + (args.category || '未分类') + '」。', data: { id: id, category: args.category || '' } }
+  }
+
+  if (action === 'export_md') {
+    const r = await apiRaw('/api/library/export?format=md')
+    if (!r.ok) return { text: '导出失败。', error: true }
+    return { text: '```markdown\n' + String(r.text || '') + '\n```', data: { chars: String(r.text || '').length } }
+  }
+
+  const lib = await api('/api/library')
+  let items = lib.items || []
+  const q = String(args.q || '').trim().toLowerCase()
+  const platform = String(args.platform || '').trim().toLowerCase()
+  const category = String(args.category || '').trim()
+  const hasTr = args.hasTranscript === true
+  if (q) {
+    items = items.filter(function (x) {
+      return String(x.title || '').toLowerCase().indexOf(q) >= 0 ||
+        String(x.authorName || '').toLowerCase().indexOf(q) >= 0
+    })
+  }
+  if (platform) items = items.filter(function (x) { return String(x.platform || '').toLowerCase() === platform })
+  if (category) items = items.filter(function (x) { return String(x.category || '') === category })
+  if (hasTr) items = items.filter(function (x) { return !!x.hasTranscript })
+
+  const limit = Math.max(1, Math.min(100, Number(args.limit) || 20))
+  const total = items.length
+  const page = items.slice(0, limit)
+  const lines = page.map(function (x, i) {
+    return (i + 1) + '. [' + (x.platform || '?') + '] ' + String(x.title || '未命名').slice(0, 40) +
+      (x.hasTranscript ? ' · 有文稿(' + x.transcriptChars + '字)' : '') +
+      (x.category ? ' · ' + x.category : '') +
+      '\n   id=' + x.id + (x.exists === false ? '（本地文件已不在）' : '')
+  })
+  const head = '素材库共 ' + total + ' 条' + (total > page.length ? '，显示前 ' + page.length : '') +
+    (q || platform || category || hasTr ? '（已筛选）' : '')
+  return {
+    text: head + '\n' + lines.join('\n') +
+      '\n\n要转写某条：ed_transcribe {id}；要导清单：ed_library {action:"export_md"}。',
+    data: { total: total, items: page.map(function (x) {
+      return { id: x.id, title: x.title, platform: x.platform, category: x.category || '', hasTranscript: !!x.hasTranscript,
+        transcriptChars: x.transcriptChars || 0, exists: x.exists !== false, file: x.file || '' }
+    }) }
+  }
+}
+
+async function toolHealth() {
+  const env = await api('/api/env')
+  const author = await api('/api/author/state')
+  const shop = await api('/api/shop/state')
+  const net = await api('/api/net')
+  const tmp = await api('/api/tmp/info')
+  const state = await api('/api/state')
+
+  const envList = env.env || []
+  const fail = envList.filter(function (e) { return !e.ok })
+  const active = (state.tasks || []).filter(function (t) {
+    return t.status === 'running' || t.status === 'pending' || t.status === 'parsing'
+  }).length
+
+  const lines = []
+  lines.push('环境：' + (fail.length ? (fail.length + ' 项缺失 — ' + fail.map(function (e) { return e.name }).join('、')) : '全部就绪'))
+  for (const f of fail) lines.push('  ⚠ ' + f.name + '：' + (f.install || ''))
+  lines.push('抖音登录：' + (author.loggedIn ? '已登录' : (author.known ? '未登录（作者主页只能抓前几条）' : '未检测（浏览器没开）')))
+  const tb = !!shop.taobao
+  const pd = !!shop.pdd
+  lines.push('网购登录：淘宝 ' + (tb ? '已登录' : '未登录') + ' · 拼多多 ' + (pd ? '已登录' : '未登录') + '（京东免登录）')
+  lines.push('境外网络：' + (net.ok ? '可访问' + (net.ms ? '（' + net.ms + 'ms）' : '') : '连不上（YouTube/TikTok/X/IG/FB 需要先开代理）'))
+  lines.push('临时缓存：' + (tmp.files || 0) + ' 个文件 · ' + fmtBytes(tmp.bytes || 0))
+  lines.push('下载队列：进行中 ' + active + ' 条')
+
+  // 顺带看一眼新版本（静默容错：断网或旧面板都不影响体检结论）
+  let upd = null
+  try { upd = await api('/api/update/check') } catch (e) { upd = null }
+  const hasUpd = !!(upd && upd.ok && upd.hasUpdate && !upd.ignored)
+  if (hasUpd) {
+    lines.push('版本：v' + upd.currentVersion + ' → 有新版本 v' + upd.latestVersion)
+  } else if (upd && upd.ok) {
+    lines.push('版本：v' + upd.currentVersion + '（已是最新）')
+  }
+
+  const todo = []
+  if (!author.loggedIn && author.known) todo.push('让用户在面板点「登录抖音」扫码')
+  if (!tb || !pd) todo.push('要扒淘宝/拼多多的商品图就先扫码登录（京东不用）')
+  if (!net.ok) todo.push('要下 YouTube/TikTok 这类境外平台的视频，先让用户开代理或 VPN')
+  if (fail.length) todo.push('缺依赖：' + fail.map(function (e) { return e.name }).join('、') + '，按上面提示安装')
+  if (hasUpd) todo.push('发现新版本 v' + upd.latestVersion + '，可在工作台顶栏一键更新或运行 `everything-down update`')
+
+  return {
+    text: lines.join('\n') + (todo.length ? '\n\n下一步建议：\n- ' + todo.join('\n- ') : '\n\n一切就绪，可以直接开始采集。'),
+    data: {
+      ok: fail.length === 0,
+      env: envList.map(function (e) { return { key: e.key, name: e.name, ok: !!e.ok } }),
+      douyinLoggedIn: !!author.loggedIn,
+      taobaoLoggedIn: tb,
+      pddLoggedIn: pd,
+      net: { ok: !!net.ok, ms: net.ms || 0 },
+      tmp: { files: tmp.files || 0, bytes: tmp.bytes || 0 },
+      activeTasks: active,
+      update: upd && upd.ok
+        ? { currentVersion: upd.currentVersion, latestVersion: upd.latestVersion, hasUpdate: !!upd.hasUpdate, ignored: !!upd.ignored }
+        : null
+    }
+  }
+}
+
+// ------------------------------------------------------------------ 工具注册表
+
 const TOOLS = [
+  {
+    name: 'ed_collect',
+    description: '【一站式万能采集】贴一个链接就能自动识别类型并一步到位：单条视频下载、图文图集保存、抖音作者主页批量（默认只下 5 条）、多条链接批量入队、淘宝/京东/拼多多商品原图与视频。可自动等待下载完成并触发语音转文字，最终返回完整资产包（任务 id、标题、本地文件路径、时长、体积、文稿）。不知道用哪个工具时优先用它。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: '任意链接或整段分享文案（可含多条链接）' },
+        wait: { type: 'boolean', description: '是否等下载完成再返回，默认 true（上限 180 秒）' },
+        transcribe: { type: 'boolean', description: '视频下完后是否自动提取文案，默认 false' },
+        filename: { type: 'string', description: '可选，自定义文件名（不含扩展名）' },
+        limit: { type: 'integer', description: '输入是作者主页时最多下多少条，默认 5' }
+      },
+      required: ['url']
+    }
+  },
+  {
+    name: 'ed_shop',
+    description: '电商商品采集：淘宝/天猫、京东、拼多多的商品原图与商品视频。action=parse 只解析看数量，action=download 直接保存到本地。京东免登录；淘宝、拼多多要扫码登录一次。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        url: { type: 'string', description: '商品链接或口令文案' },
+        action: { type: 'string', enum: ['parse', 'download'], description: '默认 parse' },
+        includeVideos: { type: 'boolean', description: '下载时是否含商品视频，默认 true' },
+        maxImages: { type: 'integer', description: '可选，最多下载几张图（不传=全部）' }
+      },
+      required: ['url']
+    }
+  },
+  {
+    name: 'ed_transcribe',
+    description: '给一条已下载的视频提取文案（语音转文字）。id 可以是下载队列任务 id，也可以是素材库里的历史素材 id（会自动回退）。默认等转写完成并返回字数与段落数。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '队列任务 id 或素材库 id' },
+        wait: { type: 'boolean', description: '是否等转写完成，默认 true' }
+      },
+      required: ['id']
+    }
+  },
+  {
+    name: 'ed_transcript',
+    description: '读取文稿/字幕/分镜表。format=markdown 输出带时间码的分镜表（剪辑用），srt 出字幕文件内容，text 出纯文本，json 出结构化段落。Agent 做二创脚本时用它拿干净文案。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '任务 id 或素材库 id' },
+        format: { type: 'string', enum: ['text', 'srt', 'markdown', 'json'], description: '默认 markdown（分镜表）' }
+      },
+      required: ['id']
+    }
+  },
+  {
+    name: 'ed_library',
+    description: '检索和管理本地素材库（下载过的视频都在这儿）。可按关键词、平台、分类、是否有文稿筛选，避免重复下载；也能给素材打分类、导出 Markdown 清单。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        action: { type: 'string', enum: ['list', 'set_category', 'export_md'], description: '默认 list' },
+        q: { type: 'string', description: '关键词（匹配标题与作者）' },
+        platform: { type: 'string', description: '平台筛选：douyin / kuaishou / xhs / bilibili / jd ...' },
+        category: { type: 'string', description: '分类筛选' },
+        hasTranscript: { type: 'boolean', description: '只看已提取文案的' },
+        limit: { type: 'integer', description: '默认 20' },
+        id: { type: 'string', description: 'set_category 时必填' }
+      }
+    }
+  },
+  {
+    name: 'ed_health',
+    description: '体检：依赖是否齐全（Chrome/ffmpeg/yt-dlp）、抖音与淘宝拼多多登录态、境外网络连通性、临时缓存占用、当前队列活跃数。Agent 遇到抓不到时先调它，再一句人话告诉用户该干什么。',
+    inputSchema: { type: 'object', properties: {} }
+  },
   {
     name: 'ed_panel',
     description: '拿到本机工作台面板的地址（没有就自动启动一个）。想看完整界面、登录抖音、手动挑作品时用。',
@@ -264,7 +882,7 @@ const TOOLS = [
   },
   {
     name: 'ed_batch',
-    description: '一次粘贴多行链接，全部加入下载队列。',
+    description: '一次粘贴多行链接，全部加入下载队列（自动跳过已下载过的）。',
     inputSchema: {
       type: 'object',
       properties: { text: { type: 'string', description: '多行文本，里面可以混着分享文案' } },
@@ -273,24 +891,26 @@ const TOOLS = [
   },
   {
     name: 'ed_tasks',
-    description: '查看下载队列进度，或对某条任务重试/移除/打开文件夹。',
+    description: '查看下载队列进度，或对任务操作：list / retry / cancel / remove / open（打开文件）/ retry_all（重试全部失败）/ clear（清空已结束）。',
     inputSchema: {
       type: 'object',
       properties: {
-        action: { type: 'string', enum: ['list', 'retry', 'remove', 'open'], description: '默认 list' },
-        id: { type: 'string', description: 'retry/remove/open 时必填' }
+        action: { type: 'string', enum: ['list', 'retry', 'cancel', 'remove', 'open', 'retry_all', 'clear'], description: '默认 list' },
+        id: { type: 'string', description: 'retry/cancel/remove/open 时必填' },
+        scope: { type: 'string', description: 'retry_all/clear 的范围：all 或 author，默认 all' }
       }
     }
   },
   {
     name: 'ed_author',
-    description: '抖音作者主页：列出该主页的全部作品；action=download 时把作品加入下载队列。作品多需要先在面板扫码登录。',
+    description: '抖音作者主页：列出该主页的作品；action=download 时把作品加入下载队列（图文作品会自动存图集）。作品多需要先在面板扫码登录。',
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: '作者主页链接或分享文案' },
         action: { type: 'string', enum: ['list', 'download'], description: '默认 list' },
-        limit: { type: 'integer', description: 'download 时最多下多少条，默认全部' }
+        limit: { type: 'integer', description: 'download 时最多下多少条，默认全部' },
+        keyword: { type: 'string', description: '可选，只处理标题含这个关键词的作品' }
       },
       required: ['url']
     }
@@ -329,6 +949,12 @@ const TOOLS = [
 ]
 
 const HANDLERS = {
+  ed_collect: toolCollect,
+  ed_shop: toolShop,
+  ed_transcribe: toolTranscribe,
+  ed_transcript: toolTranscript,
+  ed_library: toolLibrary,
+  ed_health: toolHealth,
   ed_panel: toolPanel,
   ed_parse: toolParse,
   ed_download: toolDownload,
@@ -374,10 +1000,9 @@ async function handleMessage(msg) {
     if (!handler) return replyError(id, -32602, '未知工具：' + name)
     try {
       const out = await handler(params.arguments || {})
-      return reply(id, {
-        content: [{ type: 'text', text: String(out.text || '') }],
-        isError: !!out.error
-      })
+      const result = { content: [{ type: 'text', text: String(out.text || '') }], isError: !!out.error }
+      if (out.data !== undefined) result.structuredContent = { data: out.data }
+      return reply(id, result)
     } catch (e) {
       return reply(id, { content: [{ type: 'text', text: '执行失败：' + String(e.message || e) }], isError: true })
     }
@@ -397,6 +1022,5 @@ rl.on('line', function (line) {
     try { await handleMessage(msg) } catch (e) { log('handler error: ' + String(e.message || e)) }
   })
 })
-rl.on('close', function () { process.exit(0) })
-process.on('SIGTERM', function () { process.exit(0) })
-log('server started, waiting for requests')
+rl.on('close', function () { killOwnPanel(); process.exit(0) })
+log('server v' + VERSION + ' started, 15 tools, waiting for requests')
