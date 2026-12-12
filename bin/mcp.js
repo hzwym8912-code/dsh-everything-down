@@ -296,44 +296,68 @@ async function authorResolve(url) {
   return { id: start.id, job: job, videos: (full.job && full.job.videos) || [] }
 }
 
+/** 作者作品筛选 + 排序：关键词 / 最短时长 / 点赞或时长优先 */
+function filterAuthorVideos(videos, args) {
+  const a = args || {}
+  let list = (videos || []).slice()
+  const kw = String(a.keyword || '').trim()
+  if (kw) list = list.filter(function (v) { return String(v.title || '').indexOf(kw) >= 0 })
+  const minD = Number(a.minDuration) || 0
+  if (minD > 0) list = list.filter(function (v) { return (Number(v.duration) || 0) >= minD })
+  const sort = String(a.sort || 'default')
+  if (sort === 'likes') {
+    list.sort(function (x, y) { return (Number(y.likes) || 0) - (Number(x.likes) || 0) })
+  } else if (sort === 'duration') {
+    list.sort(function (x, y) { return (Number(y.duration) || 0) - (Number(x.duration) || 0) })
+  }
+  return list
+}
+
+function modeOf(args) {
+  const m = String((args && args.mode) || '')
+  if (m === 'video' || m === 'video_transcribe' || m === 'transcript_only') return m
+  if (args && args.transcribe === true) return 'video_transcribe'
+  return ''
+}
+
 async function toolAuthor(args) {
   const url = String(args.url || '').trim()
   if (!url) throw new Error('要传作者主页 url')
   const got = await authorResolve(url)
   const a = got.job.author || {}
-  let videos = got.videos
-  // 关键词过滤：标题命中才算（Agent 常见诉求：只挑某个选题的作品）
-  const kw = String(args.keyword || '').trim()
-  if (kw) {
-    videos = videos.filter(function (v) { return String(v.title || '').indexOf(kw) >= 0 })
-  }
-  const head = '《' + (a.nickname || '作者') + '》主页 ' + (a.awemeCount || got.videos.length) + ' 条，抓到 ' + videos.length + ' 条' +
-    (kw ? '（关键词「' + kw + '」）' : '') +
+  const videos = filterAuthorVideos(got.videos, args)
+  const head = '《' + (a.nickname || '作者') + '》主页 ' + (a.awemeCount || got.videos.length) + ' 条，筛出 ' + videos.length + ' 条' +
+    (String(args.keyword || '').trim() ? '（关键词「' + args.keyword + '」）' : '') +
     (got.job.loggedIn ? '' : '（未登录，只有前几条；让用户在面板点「登录抖音」扫码）')
 
   if (String(args.action || 'list') !== 'download') {
     const sample = videos.slice(0, 20).map(function (v, i) {
-      return (i + 1) + '. ' + String(v.title || '无标题').slice(0, 36)
+      return (i + 1) + '. ' + String(v.title || '无标题').slice(0, 36) +
+        (v.likes ? ' · 🔥' + v.likes : '') + (v.duration ? ' · ' + v.duration + 's' : '') +
+        (v.hasTranscript ? ' · ✓已转写' : '')
     })
     return {
       text: head + '\n' + sample.join('\n'),
       data: { author: a.nickname || '', total: videos.length, videos: videos.slice(0, 20).map(function (v) {
-        return { id: v.id, title: v.title, duration: v.duration, images: (v.imageUrls || []).length }
+        return { id: v.id, title: v.title, duration: v.duration, likes: v.likes || 0, hasTranscript: !!v.hasTranscript,
+          downloaded: !!v.downloaded, images: (v.imageUrls || []).length }
       }) }
     }
   }
 
   const limit = Number(args.limit || 0)
   const ids = limit > 0 ? videos.slice(0, limit).map(function (v) { return v.id }) : videos.map(function (v) { return v.id })
-  const r = await api('/api/author/download', { method: 'POST', body: { id: got.id, ids: ids } })
+  const mode = modeOf(args)
+  const r = await api('/api/author/download', { method: 'POST', body: { id: got.id, ids: ids, mode: mode } })
   if (!r.ok) return { text: '入队失败：' + (r.message || ''), error: true }
   return {
     text: withJson(
       head + '\n已排入下载 ' + r.queued + ' 条' +
+      (r.mode ? '（模式 ' + r.mode + '）' : '') +
       (r.galleries ? '，图文保存 ' + r.galleries + ' 组' : '') +
       (r.dup ? '，跳过重复 ' + r.dup + ' 条' : '') +
       (r.skipped ? '，跳过 ' + r.skipped + ' 条' : '') + '\n用 ed_tasks 查进度。',
-      { queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, skipped: r.skipped || 0 }
+      { queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, skipped: r.skipped || 0, mode: r.mode || '' }
     ),
     data: r
   }
@@ -400,7 +424,9 @@ async function toolCollect(args) {
   const raw = String(args.url || '').trim()
   if (!raw) throw new Error('要传 url（链接或整段分享文案）')
   const doWait = args.wait !== false
-  const wantTranscript = args.transcribe === true
+  const mode = modeOf(args)
+  // transcript_only / video_transcribe 都要转写
+  const wantTranscript = args.transcribe === true || mode === 'video_transcribe' || mode === 'transcript_only'
   const limit = Math.max(1, Math.min(200, Number(args.limit) || 5))
 
   const insp = await api('/api/inspect', { method: 'POST', body: { text: raw } })
@@ -450,24 +476,22 @@ async function toolCollect(args) {
   if (kind === 'author') {
     const got = await authorResolve(raw)
     const a = got.job.author || {}
-    const vids = got.videos.slice(0, limit)
-    if (!vids.length) return { text: '作者主页没抓到作品（可能要登录抖音）。', error: true }
+    const authorLimit = Math.max(1, Math.min(200, Number(args.limit) || 10))
+    const filtered = filterAuthorVideos(got.videos, args)
+    const vids = filtered.slice(0, authorLimit)
+    if (!vids.length) return { text: '作者主页没有符合条件的作品（可能要登录抖音，或关键词/时长筛得太严）。', error: true }
     const r = await api('/api/author/download', {
-      method: 'POST', body: { id: got.id, ids: vids.map(function (v) { return v.id }) }
+      method: 'POST', body: { id: got.id, ids: vids.map(function (v) { return v.id }), mode: mode }
     })
     if (!r.ok) return { text: '作者批量下载失败：' + (r.message || ''), error: true }
-    const queuedIds = []
-    if (doWait) {
-      const st = await api('/api/state')
-      const mine = (st.tasks || []).filter(function (t) { return t.via === 'author' })
-      mine.forEach(function (t) { if (queuedIds.length < 50) queuedIds.push(t.id) })
-    }
     return {
       text: withJson(
-        '《' + (a.nickname || '作者') + '》下载前 ' + vids.length + ' 条\n已排入 ' + r.queued + ' 条' +
+        '《' + (a.nickname || '作者') + '》共 ' + got.videos.length + ' 条，筛出 ' + filtered.length + ' 条，下载前 ' + vids.length + ' 条' +
+        (mode ? '（模式 ' + mode + (mode === 'transcript_only' ? '，转写成功后自动删原片' : '') + '）' : '') +
+        '\n已排入 ' + r.queued + ' 条' +
         (r.galleries ? '，图文 ' + r.galleries + ' 组' : '') + (r.dup ? '，重复跳过 ' + r.dup : '') +
         '\n用 ed_tasks 查进度；要全量请到面板「作者主页」里勾选。',
-        { kind: 'author', author: a.nickname || '', queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, limit: limit }
+        { kind: 'author', author: a.nickname || '', queued: r.queued, galleries: r.galleries || 0, dup: r.dup || 0, limit: vids.length, mode: mode }
       ),
       data: r
     }
@@ -475,7 +499,7 @@ async function toolCollect(args) {
 
   // 多条链接：批量入队（默认不阻塞等全部，交给队列慢慢跑）
   if (kind === 'batch') {
-    const r = await api('/api/batch', { method: 'POST', body: { text: raw } })
+    const r = await api('/api/batch', { method: 'POST', body: { text: raw, mode: mode } })
     if (!r.ok) return { text: '批量入队失败：' + (r.message || ''), error: true }
     return {
       text: withJson(
@@ -488,7 +512,7 @@ async function toolCollect(args) {
   }
 
   // 单条视频：入队 → 可选等待 → 可选转写
-  const body = { url: raw }
+  const body = { url: raw, mode: mode }
   if (args.filename) body.filename = String(args.filename).replace(/\.mp4$/i, '')
   const dr = await api('/api/download', { method: 'POST', body: body })
   if (!dr.ok) return { text: '入队失败：' + (dr.message || ''), error: true }
@@ -777,22 +801,118 @@ async function toolHealth() {
   }
 }
 
+// ------------------------------------------------------------------ v1.0 新增工具
+
+async function toolCorpus(args) {
+  const body = {
+    ids: Array.isArray(args.ids) ? args.ids : undefined,
+    author: args.author || undefined,
+    category: args.category || undefined,
+    format: args.format === 'txt' ? 'txt' : 'md',
+    includeTimestamps: args.includeTimestamps === true,
+    saveToDisk: args.saveToDisk !== false
+  }
+  const r = await api('/api/corpus/build', { method: 'POST', body: body })
+  if (!r.ok) return { text: r.message || '合并失败', error: true }
+
+  const head = '已合并 ' + r.count + ' 篇' + (r.skipped ? '（跳过未转写 ' + r.skipped + ' 篇）' : '') +
+    '，共 ' + r.totalChars + ' 字\n落盘：' + (r.path || '（未落盘）')
+  let text = head
+  if (r.totalChars <= 12000 && r.content) {
+    text += '\n\n' + String(r.content).slice(0, 12000)
+  } else {
+    text += '\n\n内容较长（' + r.totalChars + ' 字），请直接读取上面的本地文件路径，不要一次性塞进上下文。'
+  }
+  text += '\n\n可直接贴给任意 AI 的整理提示词：\n' + r.prompt
+  return {
+    text: withJson(text, {
+      path: r.path, count: r.count, skipped: r.skipped, totalChars: r.totalChars, format: r.format, title: r.title
+    }),
+    data: { path: r.path, count: r.count, totalChars: r.totalChars, title: r.title }
+  }
+}
+
+async function toolRenderPdf(args) {
+  const mode = ['markdown', 'raw', 'ai'].indexOf(String(args.mode)) >= 0 ? String(args.mode) : 'raw'
+  const body = {
+    mode: mode,
+    markdown: args.markdown || undefined,
+    author: args.author || undefined,
+    ids: Array.isArray(args.ids) ? args.ids : undefined,
+    category: args.category || undefined,
+    title: args.title || undefined,
+    theme: args.theme || undefined,
+    template: args.template || undefined,
+    extraPrompt: args.extraPrompt || undefined,
+    includeIndex: args.includeIndex !== false
+  }
+  const r = await api('/api/corpus/pdf', { method: 'POST', body: body })
+  if (!r.ok) return { text: r.message || '生成 PDF 失败', error: true }
+  return {
+    text: withJson(
+      'PDF 已生成：《' + r.title + '》\n' +
+      '页数 ' + r.pages + ' · 大小 ' + fmtBytes(r.bytes) + ' · 主题 ' + (r.themeName || r.theme) + '\n' +
+      '文件：' + r.pdfPath + (r.mdPath ? ('\n伴生 Markdown：' + r.mdPath) : ''),
+      { pdfPath: r.pdfPath, mdPath: r.mdPath || '', pages: r.pages, bytes: r.bytes, title: r.title, mode: r.mode }
+    ),
+    data: { pdfPath: r.pdfPath, mdPath: r.mdPath || '', pages: r.pages, bytes: r.bytes, title: r.title }
+  }
+}
+
 // ------------------------------------------------------------------ 工具注册表
 
 const TOOLS = [
   {
     name: 'ed_collect',
-    description: '【一站式万能采集】贴一个链接就能自动识别类型并一步到位：单条视频下载、图文图集保存、抖音作者主页批量（默认只下 5 条）、多条链接批量入队、淘宝/京东/拼多多商品原图与视频。可自动等待下载完成并触发语音转文字，最终返回完整资产包（任务 id、标题、本地文件路径、时长、体积、文稿）。不知道用哪个工具时优先用它。',
+    description: '【一站式万能采集】贴一个链接就能自动识别类型并一步到位：单条视频下载、图文图集保存、抖音作者主页批量（默认 10 条，可按点赞/时长排序、按最短时长与关键词筛选）、多条链接批量入队、淘宝/京东/拼多多商品原图与视频。支持三态下载模式：video 仅原片 / video_transcribe 原片+转文案 / transcript_only 仅留文案（转写成功后自动删原片，省 90% 硬盘）。可自动等待并返回完整资产包。不知道用哪个工具时优先用它。',
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: '任意链接或整段分享文案（可含多条链接）' },
         wait: { type: 'boolean', description: '是否等下载完成再返回，默认 true（上限 180 秒）' },
         transcribe: { type: 'boolean', description: '视频下完后是否自动提取文案，默认 false' },
+        mode: { type: 'string', enum: ['video', 'video_transcribe', 'transcript_only'], description: '下载模式；transcript_only 会在转写成功后删除原视频' },
         filename: { type: 'string', description: '可选，自定义文件名（不含扩展名）' },
-        limit: { type: 'integer', description: '输入是作者主页时最多下多少条，默认 5' }
+        limit: { type: 'integer', description: '输入是作者主页时最多下多少条，默认 10，上限 200' },
+        sort: { type: 'string', enum: ['default', 'likes', 'duration'], description: '作者作品排序：默认最新 / 高赞优先 / 时长优先' },
+        minDuration: { type: 'integer', description: '只处理时长 >= 该秒数的作品（干货筛选）' },
+        keyword: { type: 'string', description: '只处理标题含该关键词的作品' }
       },
       required: ['url']
+    }
+  },
+  {
+    name: 'ed_corpus',
+    description: '把指定博主 / 分类 / 素材 IDs 的已转写文稿一次性合并成单个结构化文件（Markdown 或 TXT），专为 AI Agent 批量阅读与提炼知识 PDF 设计，省去逐条调用 ed_transcript。返回落盘路径、篇数、总字数；内容短会直接给正文，长了就让你读本地文件。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        author: { type: 'string', description: '博主名（素材库里的 authorName）' },
+        ids: { type: 'array', items: { type: 'string' }, description: '指定素材 IDs' },
+        category: { type: 'string', description: '按分类筛选' },
+        format: { type: 'string', enum: ['md', 'txt'], description: '默认 md' },
+        includeTimestamps: { type: 'boolean', description: '是否带时间码（有分段时）' },
+        saveToDisk: { type: 'boolean', description: '默认 true，落盘到知识手册目录/corpus' }
+      }
+    }
+  },
+  {
+    name: 'ed_render_pdf',
+    description: '用本地 Chrome PDF 引擎把 Markdown（或自动合并的博主/批量文稿）渲染成带封面、目录与页码的出版级 PDF 知识手册。三种模式：markdown（Agent 自己提炼完直接渲染，无需在插件里配任何 LLM Key）、raw（离线原文合集）、ai（用插件内配置的模型提炼后出 PDF）。支持三套排版主题。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        mode: { type: 'string', enum: ['markdown', 'raw', 'ai'], description: '默认 raw' },
+        markdown: { type: 'string', description: 'mode=markdown 时的成稿内容' },
+        author: { type: 'string', description: '按博主聚合文稿' },
+        ids: { type: 'array', items: { type: 'string' }, description: '指定素材 IDs' },
+        category: { type: 'string', description: '按分类筛选' },
+        title: { type: 'string', description: '手册标题' },
+        theme: { type: 'string', enum: ['orange', 'academic', 'forest'], description: '排版主题，默认 orange' },
+        template: { type: 'string', enum: ['handbook', 'brief', 'business'], description: 'mode=ai 时的提炼模板' },
+        extraPrompt: { type: 'string', description: 'mode=ai 时的补充整理要求' },
+        includeIndex: { type: 'boolean', description: '是否附原视频索引附录，默认 true' }
+      }
     }
   },
   {
@@ -903,14 +1023,17 @@ const TOOLS = [
   },
   {
     name: 'ed_author',
-    description: '抖音作者主页：列出该主页的作品；action=download 时把作品加入下载队列（图文作品会自动存图集）。作品多需要先在面板扫码登录。',
+    description: '抖音作者主页：列出该主页的作品（含点赞数、时长、是否已有文稿）；action=download 时把作品加入下载队列（图文作品会自动存图集）。支持关键词过滤、最短时长筛选、按点赞/时长排序，以及三态下载模式。作品多需要先在面板扫码登录。',
     inputSchema: {
       type: 'object',
       properties: {
         url: { type: 'string', description: '作者主页链接或分享文案' },
         action: { type: 'string', enum: ['list', 'download'], description: '默认 list' },
         limit: { type: 'integer', description: 'download 时最多下多少条，默认全部' },
-        keyword: { type: 'string', description: '可选，只处理标题含这个关键词的作品' }
+        keyword: { type: 'string', description: '只处理标题含这个关键词的作品' },
+        minDuration: { type: 'integer', description: '只处理时长 >= 该秒数的作品' },
+        sort: { type: 'string', enum: ['default', 'likes', 'duration'], description: '排序：默认最新 / 高赞优先 / 时长优先' },
+        mode: { type: 'string', enum: ['video', 'video_transcribe', 'transcript_only'], description: '下载模式' }
       },
       required: ['url']
     }
@@ -950,6 +1073,8 @@ const TOOLS = [
 
 const HANDLERS = {
   ed_collect: toolCollect,
+  ed_corpus: toolCorpus,
+  ed_render_pdf: toolRenderPdf,
   ed_shop: toolShop,
   ed_transcribe: toolTranscribe,
   ed_transcript: toolTranscript,

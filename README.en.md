@@ -10,7 +10,7 @@
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
 [![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-0.9.0-f2560d?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-1.0.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
@@ -58,7 +58,7 @@ All of these are solved, and the code comments explain why each workaround exist
 
 > Douyin **requires a login** to parse (logged-out requests hit a captcha wall). Use the login banner on the home screen; the session is stored locally.
 
-## 15 MCP tools
+## 17 MCP tools
 
 | Tool | Purpose |
 | --- | --- |
@@ -66,7 +66,7 @@ All of these are solved, and the code comments explain why each workaround exist
 | `ed_shop` | E-commerce images and video (Taobao / JD / Pinduoduo) |
 | `ed_transcribe` | Extract a transcript from a video (queued task or library item) |
 | `ed_transcript` | Read a transcript: storyboard / SRT / plain text / structured JSON |
-| `ed_library` | Search the local library, assign categories, export Markdown |
+| **`ed_corpus`** | **Merge transcripts of a creator / category / selected items into one .md/.txt** so an agent can read it in a single pass |\n| **`ed_render_pdf`** | **Render a publication-grade PDF with local Chrome**: markdown (agent writes it, zero key) / raw (original collection) / ai (in-app model) |\n| `ed_library` | Search the local library, assign categories, export Markdown |
 | `ed_health` | Diagnostics: dependencies, logins, overseas network, cache usage |
 | `ed_panel` | Get the local workbench URL (login, manual picking) |
 | `ed_parse` | Parse only, no download |
@@ -178,6 +178,26 @@ The agent calls `ed_shop`. If the product video is unavailable (Taobao anti-bot)
 > **You**: Where is that video about "early rising" I downloaded before?
 
 The agent searches `ed_library` and gives you the local path.
+
+## Knowledge PDF engine (new in v1.0)
+
+Turn a creator's back catalogue into a readable PDF handbook, entirely local:
+
+1. **Creator page** filters: most-liked / longest / keyword / only ≥60s.
+2. Choose "⚡ transcript only" — after download it transcribes and then **deletes the MP4 only if transcription fully succeeded**; 20 clips take ~1.8MB.
+3. Library → "Group by creator" → "Generate knowledge PDF", three options:
+   - **AI-distilled PDF**: 3 built-in templates (handbook / one-page brief / business breakdown), long corpora are map-reduced automatically.
+   - **Raw collection PDF**: zero key, offline, with cover / TOC / page numbers.
+   - **Feed an AI agent (.md)**: writes one file plus a ready-to-paste prompt.
+4. 3 print themes: warm orange / minimal academic / forest green.
+
+> PDFs are rendered by your local Chrome — **no extra dependency**. AI distillation is optional: without a key you still get a raw PDF, or let your agent write it.
+
+### Transcript-only safety
+
+- The original `.mp4` is deleted **only** after transcription fully succeeds, the transcript is on disk and non-empty.
+- On failure, missing speech service, or an empty transcript, the original is **never** deleted.
+- A permanent cover is extracted first, and the library shows a green "⚡ transcript only" badge rather than a red error.
 
 ## Features
 

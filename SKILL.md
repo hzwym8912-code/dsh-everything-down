@@ -57,24 +57,44 @@ description: 帮用户下载短视频/电商素材并提取文案。当用户说
 
 **你**：先 `ed_author` 的 `list` 看有多少条；条数多时提醒用户「全量下载会很占空间和额度，要不要先下 10 条试试」，得到同意再 `download` 带 `limit`。
 
-## 工具速查
+## 工具速查（17 个）
 
 | 工具 | 干什么 |
 | --- | --- |
-| `ed_collect` | 一站式：自动识别并采集，可等待、可转写 |
+| `ed_collect` | 一站式：自动识别并采集；支持 `mode`（仅原片 / 原片+转文案 / 仅留文案）、`sort`、`minDuration`、`keyword` |
+| `ed_corpus` | 把博主 / 分类 / 指定素材的已转写文稿合并成单个 `.md`/`.txt`，一次读完，省掉逐条 `ed_transcript` |
+| `ed_render_pdf` | 用本机 Chrome 渲染出版级 PDF：`markdown`（你自己提炼完直接渲染，零 Key）/ `raw`（原文合集）/ `ai`（插件内模型提炼） |
 | `ed_shop` | 电商商品图/视频：parse 看数量，download 存本地 |
 | `ed_transcribe` | 给已下载的视频提文案（支持素材库历史素材） |
 | `ed_transcript` | 读文稿：markdown 分镜表 / srt 字幕 / text 纯文本 / json 结构化 |
 | `ed_library` | 搜素材库、打分类、导 Markdown 清单 |
-| `ed_health` | 体检依赖、登录态、境外网络 |
+| `ed_health` | 体检依赖、登录态、境外网络、新版本提醒 |
 | `ed_panel` | 拿本地工作台地址（登录、手动挑作品） |
 | `ed_parse` | 只解析不下载 |
 | `ed_download` | 单条入队 |
 | `ed_batch` | 多条入队 |
 | `ed_tasks` | 队列：list / retry / cancel / remove / open / retry_all / clear |
-| `ed_author` | 作者主页作品列表与批量下载 |
+| `ed_author` | 作者主页作品列表与批量下载（排序 / 时长 / 关键词 / 模式） |
 | `ed_gallery` / `ed_gallery_download` | 图文图集解析与保存 |
 | `ed_settings` | 查/改保存目录、并发、打开方式 |
+
+## 招牌流程：把一个知识博主吞成一本 PDF
+
+用户说「把这个博主的干货整理成一本 PDF」，按这个顺序做：
+
+1. **看主页**：`ed_author { url, action: "list", sort: "likes" }` —— 拿作品列表和点赞数，挑高赞深度干货。
+2. **批量吞稿（省硬盘）**：`ed_collect { url, mode: "transcript_only", sort: "likes", minDuration: 60, limit: 20 }`
+   —— 下完自动转文案，**转写成功后自动删掉原 MP4**，20 条大概只占 1.8MB；转写失败会保留原片，不用担心丢素材。
+3. **合并语料**：`ed_corpus { author: "博主名" }` —— 得到落盘路径、篇数、总字数。
+4. **自己提炼**（推荐，不花插件里的 Key）：读那个语料文件 → 写成 Markdown 手册（结构：核心框架 → 分主题拆解 → 金句 → 避坑 → 7 日行动清单）。
+5. **出 PDF**：`ed_render_pdf { mode: "markdown", markdown: "<你的成稿>", title: "…", theme: "orange" }`
+   → 返回 `pdfPath` / `pages` / `bytes`，把本地路径告诉用户。
+
+> 语料很短（≤ 1.2 万字）时 `ed_corpus` 会直接给正文；很长就只给路径，别硬塞进上下文，用文件工具分块读。
+
+## 只会点 UI 的用户
+
+面板里也能完成：作者主页 → 勾「⚡ 仅留文案」→ 立即处理 → 素材库「按博主聚合」→ ✨ 生成知识 PDF → 三模式弹窗（AI 提炼 / 原文合集 / 喂给 Agent）。
 
 ## 安装（给用户看的）
 

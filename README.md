@@ -10,11 +10,11 @@
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
 [![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-0.9.0-f2560d?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-1.0.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
-<sub>下载 → 归档 → 转文字稿，一条龙。全部在本机完成，视频不上传云端。</sub>
+<sub>下载 → 归档 → 转文案 → 出知识 PDF，一条龙。全部在本机完成，视频不上传云端。</sub>
 
 </div>
 
@@ -32,7 +32,9 @@
 
 这些坑都趟过了，代码里每一处都有注释说明为什么这么写。
 
-**不止是下载器。** 它是给 AI Agent 用的素材引擎：Claude Code、Cursor、Codex、Antigravity、OpenClaw 都能通过 MCP 直接调用，一句话完成「下这条视频 + 把文案扒出来 + 存进素材库」。
+**不止是下载器。** v1.0 起它是**知识素材引擎**：刷到讲得好的知识博主 → 复制主页 → 筛高赞干货 → 「仅留文案」批量提文案（省 90% 硬盘）→ 一键出**出版级知识 PDF 手册**。
+
+Claude Code、Cursor、Codex、Antigravity、OpenClaw 都能通过 MCP 全自动跑完这条链路：`ed_collect(mode=transcript_only)` → `ed_corpus` → `ed_render_pdf`。
 
 ## 三种用法，按需选
 
@@ -58,14 +60,14 @@
 
 > 抖音现在**必须登录**才给解析（未登录会被验证码页拦住）。面板首页有登录状态条，点「登录抖音」扫码即可，登录态存在本机。
 
-## 15 个 MCP 工具
+## 17 个 MCP 工具
 
 Agent 调这几个就够了：
 
 | 工具 | 干什么 |
 | --- | --- |
 | **`ed_collect`** | **一站式**：自动识别链接类型（单视频/图集/作者主页/商品/批量），下载 + 可选提取文案，一次返回本地路径与元数据 |
-| `ed_shop` | 电商商品图与商品视频（淘宝/京东/拼多多） |
+| **`ed_corpus`** | **把博主/分类/选定素材的文稿合并成单个 .md/.txt**，Agent 一次读完，省掉逐条读文稿 |\n| **`ed_render_pdf`** | **本地 Chrome 渲染出版级 PDF**：markdown（Agent 自己提炼完直接出书，零 Key）/ raw（原文合集）/ ai（插件内模型提炼） |\n| `ed_shop` | 电商商品图与商品视频（淘宝/京东/拼多多） |
 | `ed_transcribe` | 给视频提取文案（队列任务或素材库历史素材都行） |
 | `ed_transcript` | 读文稿：分镜表 / SRT 字幕 / 纯文本 / 结构化 JSON |
 | `ed_library` | 搜本地素材库、打分类、导出 Markdown 清单 |
@@ -180,6 +182,26 @@ Agent 会调 `ed_shop`。如果商品视频拿不到（淘宝风控），它会�
 > **你**：之前下过的那个讲「早起」的视频在哪？
 
 Agent 会调 `ed_library` 搜关键词，直接给你本地路径。
+
+## 知识 PDF 引擎（v1.0 新增）
+
+把一个博主的多期视频变成一本能直接看的 PDF 手册，全程在本机：
+
+1. **作者主页**筛干货：🔥高赞优先 / ⏱️时长优先 / 关键词 / 只看 ≥60 秒。
+2. 选「⚡ 仅留文案」→ 下载完自动转文案，**转写成功才删原片**，20 条大约只占 1.8MB。
+3. 素材库「按博主聚合」→「✨ 生成知识 PDF」，三选一：
+   - **AI 提炼知识 PDF**：内置 3 套模板（深度手册 / 一页速览 / 商业拆解），长文稿自动分块提炼，不炸上下文。
+   - **原文合集 PDF**：零 Key、离线直出，带封面目录页码。
+   - **喂给 AI Agent(.md)**：落盘单文件 + 复制提示词，让 Codex / Claude 自己写。
+4. 排版 3 套主题：暖橙商务风 / 极简学术白 / 墨绿笔记风。
+
+> PDF 用本机 Chrome 静默渲染，**不装任何额外依赖**。AI 提炼是可选的——不配 Key 也能出原文 PDF，或让 Agent 用自己的大脑写。
+
+### 仅留文案的安全保证
+
+- 必须**语音转写完全成功**、文稿已落盘且正文非空，才允许删除原 `.mp4`；
+- 转写失败、没配语音服务、空稿 —— **绝不删原片**，并提示「已为您保留原视频」；
+- 删之前先抽永久封面，素材库显示绿色「⚡ 仅文案」徽标，不是红色报错。
 
 ## 功能
 
