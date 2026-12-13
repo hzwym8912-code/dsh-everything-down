@@ -2793,6 +2793,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           +     '<span>' + hsize(it.bytes) + '</span>'
           +     (it.duration ? '<span>' + fmtTime(it.duration) + '</span>' : '')
           +     (it.hasTranscript ? '<span class="tag ok">' + it.transcriptChars + '字文稿</span>' : '')
+          +     (it.noSpeech ? '<span class="tag">🎵 无口播</span>' : '')
+          +     (!it.hasTranscript && !it.noSpeech && it.lastTranscribeError ? '<span class="tag err" title="' + esc(String(it.lastTranscribeError).slice(0, 200)) + '">转写失败</span>' : '')
           +     (it.transcriptOnly ? '<span class="tag ok">⚡ 仅文案</span>' : (it.exists === false ? '<span class="tag err">本地文件缺失</span>' : ''))
           +   '</div>'
           + '</div>'
@@ -2824,6 +2826,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           +   '<div class="ltitle" data-play="' + esc(it.file) + '" title="' + esc(it.title || '未命名') + '">' + esc(it.title || '未命名') + '</div>'
           +   '<div class="lmeta"><span class="mono">' + hsize(it.bytes) + '</span>'
           +     (it.hasTranscript ? '<span class="tag ok">' + it.transcriptChars + '字</span>' : '')
+          +     (it.noSpeech ? '<span class="tag">🎵 无口播</span>' : '')
+          +     (!it.hasTranscript && !it.noSpeech && it.lastTranscribeError ? '<span class="tag err" title="' + esc(String(it.lastTranscribeError).slice(0, 200)) + '">转写失败</span>' : '')
           +     '<select class="select sm" style="margin-left:auto;height:24px;font-size:11px;padding:1px 6px" data-cat-id="' + esc(it.id) + '">' + catOpts(it.category) + '</select>'
           +   '</div>'
           +   '<div class="lacts">'
@@ -2929,11 +2933,30 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       box.setAttribute('data-sig', sig)
       var h = '<div class="author-cards">'
       list.forEach(function (a, idx) {
-        var pct = a.total ? Math.round(a.transcribed / a.total * 100) : 0
+        var noSp = Number(a.noSpeechCount || 0)
+        var failed = Number(a.failedCount || 0)
+        // 无口播也算处理完成，否则进度会永远停在 99% 让用户以为卡住了
+        var processed = a.transcribed + noSp
+        var pct = a.total ? Math.round(processed / a.total * 100) : 0
+        var progText = noSp > 0
+          ? (a.transcribed + ' 条文案 · ' + noSp + ' 条无口播 (' + pct + '%)')
+          : (a.transcribed + ' / ' + a.total + ' 已就绪 (' + pct + '%)')
         var av = String(a.name || '?').slice(0, 1)
         var live = (state.transcribeByAuthor || {})[a.name] || null
         var running = !!(live && (live.running || live.queued))
         var cur = live && live.running
+        var note = ''
+        if (!running) {
+          if (a.missingTranscript > 0) {
+            note = failed > 0
+              ? '<div class="callout-note" style="color:var(--amber)">转写失败 ' + failed + ' 条'
+                + (a.lastErrorSample ? '（原因：' + esc(String(a.lastErrorSample).slice(0, 80)) + '）' : '')
+                + (a.missingTranscript > failed ? ' · 另有 ' + (a.missingTranscript - failed) + ' 条待转' : '') + '</div>'
+              : '<div class="callout-note">已停止 · 待补转 ' + a.missingTranscript + ' 条（点下方「补转剩余」继续）</div>'
+          } else if (noSp > 0) {
+            note = '<div class="callout-note" style="color:var(--green)">已全部处理完成 · 其中 ' + noSp + ' 条为无口播/纯音乐，已自动跳过并保留原片</div>'
+          }
+        }
         h += '<div class="acard' + (idx === 0 ? ' featured' : '') + '">'
           + '<div class="ac-head"><div class="ac-av">' + esc(av) + '</div>'
           +   '<div class="ac-info"><div class="ac-name">' + esc(a.name)
@@ -2944,27 +2967,29 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           +       (a.transcriptOnlyCount ? '<span>' + a.transcriptOnlyCount + ' 条仅留文案（省 ' + hsize(a.savedBytes) + '）</span>' : '')
           +     '</div></div></div>'
           + '<div class="ac-prog"><div class="ac-prog-top"><span>文案提取进度</span>'
-          +   '<span class="mono" style="color:' + (pct >= 100 ? 'var(--green)' : 'var(--amber)') + '">' + a.transcribed + ' / ' + a.total + ' 已就绪 (' + pct + '%)</span></div>'
+          +   '<span class="mono" style="color:' + (pct >= 100 ? 'var(--green)' : 'var(--amber)') + '">' + progText + '</span></div>'
           +   '<div class="pbar"><i style="width:' + pct + '%"></i></div></div>'
           + (running
             ? '<div class="live-banner"><span>🎙 ' + (cur ? ('正在转写：《' + esc(String(cur.title || '').slice(0, 18)) + '》· 当前条 ' + (cur.progress || 0) + '%') : ('排队 ' + (live.queued || 0) + ' 条')) + '</span>'
               + (live.etaSec ? '<span class="mono">预计剩 ~' + Math.max(1, Math.round(live.etaSec / 60)) + ' 分钟</span>' : '')
               + '<button class="btn mini" data-bpause="1">' + ((state.pipeline && state.pipeline.transcribePaused) ? '▶ 继续转写' : '⏸ 暂停转写') + '</button>'
               + '<button class="btn mini flat" data-bdetail="1">去任务中心看明细 →</button></div>'
-            : (a.missingTranscript > 0
-              ? '<div class="callout-note">已停止 · 待补转 ' + a.missingTranscript + ' 条（点下方「补转剩余」继续）</div>'
-              : ''))
+            : note)
           + (a.categories && a.categories.length
             ? '<div class="ac-tags">' + a.categories.map(function (c) { return '<span class="ac-tag">' + esc(c) + '</span>' }).join('') + '</div>'
             : '')
           + '<div class="ac-acts">'
           +   (running
             ? '<button class="btn mini soft" disabled title="统一队列正在处理，无需重复点">🎙 队列转写中（无需重复点补转）</button>'
-            : (a.missingTranscript ? '<button class="btn mini soft" data-atr="' + esc(a.name) + '">🎙️ 补转剩余 ' + a.missingTranscript + ' 条</button>' : ''))
+            : (a.missingTranscript
+              ? '<button class="btn mini soft" data-atr="' + esc(a.name) + '">🎙️ ' + (failed === a.missingTranscript ? '重试失败' : '补转剩余') + ' ' + a.missingTranscript + ' 条</button>'
+              : ''))
           +   '<button class="btn mini" data-aview="' + esc(a.name) + '">查看 ' + a.total + ' 条明细</button>'
           +   '<span class="sp"></span>'
           +   (a.lastPdfPath ? '<button class="btn mini ok" data-aopen="' + esc(a.lastPdfPath) + '">📄 打开上次 PDF</button>' : '')
-          +   '<button class="btn mini pri" data-apdf="' + esc(a.name) + '">✨ ' + (a.transcribed ? ('先用 ' + a.transcribed + ' 条生成知识 PDF') : '生成知识 PDF / 导出') + '</button>'
+          +   '<button class="btn mini pri" data-apdf="' + esc(a.name) + '">✨ ' + ((a.missingTranscript === 0 && a.transcribed > 0)
+            ? ('用 ' + a.transcribed + ' 条生成知识 PDF')
+            : (a.transcribed ? ('先用 ' + a.transcribed + ' 条生成知识 PDF') : '生成知识 PDF / 导出')) + '</button>'
           + '</div></div>'
       })
       h += '</div>'
