@@ -137,7 +137,10 @@ textarea#inp{height:116px;resize:vertical;min-height:92px;max-height:240px;line-
 .intake-acts .btn.pri{flex:1;min-width:130px}
 .intake-foot{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:11px;
   border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink3)}
-.intake-foot .path{font-family:var(--mono);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
+.intake-foot .path{font-family:var(--mono);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1;
+  background:transparent;border:1px solid transparent;border-radius:6px;padding:3px 6px;font-size:11.5px;transition:.15s}
+.intake-foot .path:hover{background:var(--card2);border-color:var(--line-soft)}
+.intake-foot .path:focus{background:var(--card);border-color:var(--accent);outline:none;color:var(--ink)}
 .dep-banner{display:none;margin:0 0 14px;padding:9px 12px;border-radius:10px;
   border:1px solid var(--amber-bd);background:var(--amber-soft);font-size:12px;color:var(--ink);line-height:1.6}
 .dep-banner.on{display:block}
@@ -721,7 +724,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
               <div class="intake-foot">
                 <span>保存至</span>
-                <span class="path" id="pathText">加载中…</span>
+                <input class="path" id="pathText" value="" placeholder="输入或粘贴保存目录，回车生效" title="可直接输入或粘贴文件夹路径，按回车保存">
                 <button class="btn mini" id="btnPick">改位置</button>
               </div>
             </div>
@@ -932,7 +935,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     <section class="grp">
       <h3>存储与交互<span>STORAGE &amp; UX</span></h3>
       <div class="row2"><div class="lab">保存目录</div>
-        <div class="ctl"><span class="pathpill" id="sDir"></span><button class="btn mini" id="sPick">选择</button></div></div>
+        <div class="ctl"><input class="inp mono" id="sDir" placeholder="输入或粘贴保存目录，回车生效" style="flex:1;min-width:0"><button class="btn mini" id="sPick">选择</button><button class="btn mini flat" id="sOpenDir">打开</button></div></div>
       <div class="row2"><div class="lab">按平台分目录</div>
         <div class="ctl"><button class="sw" id="sByPlatform" role="switch" aria-checked="false"><i></i></button><span class="hint2">抖音、快手各自建子文件夹</span></div></div>
       <div class="row2"><div class="lab">按日期分目录</div>
@@ -1061,7 +1064,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         </div></div></div>
       <div class="row2"><div class="lab">知识手册目录</div>
         <div class="ctl"><input class="inp mono" id="pdfDir" placeholder="留空 = 保存目录/知识手册" style="flex:1;min-width:0">
-          <button class="btn mini" id="pdfPick">改位置</button></div></div>
+          <button class="btn mini" id="pdfPick">改位置</button><button class="btn mini flat" id="pdfOpenDir">打开</button></div></div>
       <div class="row2"><div class="lab">作者主页默认模式</div>
         <div class="ctl"><div class="seg" id="batchMode">
           <button data-v="video">仅原片</button>
@@ -3154,13 +3157,14 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }).catch(function () {})
   }
   $('shopDirPick').onclick = function () {
-    api('/api/pick-dir').then(function (r) {
-      if (r && r.ok && r.path) api('/api/settings', { saveDir: r.path }).then(function () { toast('保存目录已更新'); loadShopDir(); refresh(true) })
+    var cur = (state.settings && state.settings.saveDir) || ''
+    pickDirectory($('shopDirPick'), cur, '选择保存目录（进入目标文件夹后点「打开」）').then(function (p) {
+      if (p) saveDirValue(p).then(function () { loadShopDir(); refresh(true) })
     })
   }
   $('shopDirOpen').onclick = function () {
     var sd = (state.settings && state.settings.saveDir) || ''
-    if (sd) api('/api/open', { path: sd, mode: 'folder' })
+    if (sd) openFolderPath(sd + '\\网购', true)
   }
   function shopLoginPaint(st) {
     if (st) lastShopState = st
@@ -3562,9 +3566,13 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   function syncSettingsUI() {
     var s = state.settings
     if (!s) return
-    $('pathText').textContent = s.saveDir || ''
-    $('pathText').title = s.saveDir || ''
-    $('sDir').textContent = s.saveDir || ''
+    if ($('pathText') && document.activeElement !== $('pathText')) {
+      $('pathText').value = s.saveDir || ''
+      $('pathText').title = (s.saveDir || '') + '（可直接粘贴路径并按回车修改）'
+    }
+    if ($('sDir') && document.activeElement !== $('sDir')) {
+      $('sDir').value = s.saveDir || ''
+    }
     $('sByPlatform').classList.toggle('on', !!s.byPlatform)
     $('sByDate').classList.toggle('on', !!s.byDate)
     $('sRetry').classList.toggle('on', s.retry !== false)
@@ -3692,22 +3700,101 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   $('gear').onclick = openDrawer
   $('sClose').onclick = closeDrawer; $('sCloseB').onclick = closeDrawer; $('mask').onclick = closeDrawer
 
-  $('sPick').onclick = $('btnPick').onclick = function () {
-    api('/api/pick-dir').then(function (r) {
-      if (r && r.ok && r.path) {
-        api('/api/settings', { saveDir: r.path }).then(function (r2) {
-          if (r2 && r2.ok) { state.settings = r2.settings; syncSettingsUI(); toast('保存目录已更新') }
-        })
-      }
+  function pickDirectory(btn, initialDir, title) {
+    if (state.pickBusy) {
+      toast('目录选择框已打开，请在弹出窗口中选择')
+      return Promise.resolve('')
+    }
+    state.pickBusy = true
+    var prevTxt = btn ? btn.textContent : ''
+    if (btn) { btn.disabled = true; btn.textContent = '打开中…' }
+    return api('/api/pick-dir', { initialDir: initialDir || '', title: title || '' }).then(function (r) {
+      if (r && r.busy) { toast(r.message || '目录选择框已打开'); return '' }
+      return (r && r.ok && r.path) ? r.path : ''
+    }).catch(function () {
+      toast('打开目录选择框失败，可直接粘贴路径', true)
+      return ''
+    }).finally(function () {
+      state.pickBusy = false
+      if (btn) { btn.disabled = false; btn.textContent = prevTxt }
     })
   }
+
+  function cleanClientPath(raw) {
+    var s = String(raw || '').trim()
+    if ((s.charAt(0) === '"' && s.charAt(s.length - 1) === '"') || (s.charAt(0) === "'" && s.charAt(s.length - 1) === "'")) {
+      s = s.slice(1, -1).trim()
+    }
+    return s
+  }
+
+  function saveDirValue(raw) {
+    var next = cleanClientPath(raw)
+    var cur = (state.settings && state.settings.saveDir) || ''
+    if (!next || next === cur) { syncSettingsUI(); return Promise.resolve(false) }
+    return api('/api/settings', { saveDir: next }).then(function (r2) {
+      if (r2 && r2.ok) {
+        state.settings = r2.settings
+        syncSettingsUI()
+        toast('保存目录已更新：' + r2.settings.saveDir)
+        return true
+      }
+      toast((r2 && r2.message) || '保存目录更新失败', true)
+      return false
+    })
+  }
+
+  function openFolderPath(dir, createIfMissing) {
+    var p = cleanClientPath(dir)
+    if (!p) { toast('还没有设置目录', true); return }
+    api('/api/open', { path: p, mode: 'folder', createIfMissing: !!createIfMissing }).then(function (r) {
+      if (r && r.ok) toast(r.message || '已打开目录')
+      else toast((r && r.message) || '无法打开目录', true)
+    }).catch(function () { toast('打开目录失败', true) })
+  }
+
+  $('sPick').onclick = function () {
+    var cur = cleanClientPath(($('sDir') && $('sDir').value) || (state.settings && state.settings.saveDir) || '')
+    pickDirectory($('sPick'), cur, '选择保存目录（进入目标文件夹后点「打开」）').then(function (p) {
+      if (p) saveDirValue(p)
+    })
+  }
+  $('btnPick').onclick = function () {
+    var cur = cleanClientPath(($('pathText') && $('pathText').value) || (state.settings && state.settings.saveDir) || '')
+    pickDirectory($('btnPick'), cur, '选择保存目录（进入目标文件夹后点「打开」）').then(function (p) {
+      if (p) saveDirValue(p)
+    })
+  }
+  if ($('pathText')) {
+    $('pathText').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); this.blur(); saveDirValue(this.value) }
+      if (e.key === 'Escape') { this.value = (state.settings && state.settings.saveDir) || ''; this.blur() }
+    })
+    $('pathText').addEventListener('blur', function () {
+      var v = cleanClientPath(this.value)
+      if (v && v !== ((state.settings && state.settings.saveDir) || '')) saveDirValue(v)
+      else this.value = (state.settings && state.settings.saveDir) || ''
+    })
+  }
+  if ($('sDir')) {
+    $('sDir').addEventListener('keydown', function (e) {
+      if (e.key === 'Enter') { e.preventDefault(); this.blur(); saveDirValue(this.value) }
+    })
+  }
+  if ($('sOpenDir')) {
+    $('sOpenDir').onclick = function () {
+      var d = cleanClientPath(($('sDir') && $('sDir').value) || (state.settings && state.settings.saveDir) || '')
+      openFolderPath(d, true)
+    }
+  }
   $('tbOpenDir').onclick = function () {
-    if (state.settings && state.settings.saveDir) api('/api/open', { path: state.settings.saveDir, mode: 'folder' })
+    var d = (state.settings && state.settings.saveDir) || ''
+    openFolderPath(d, true)
   }
 
   $('sSave').onclick = function () {
     var payload = {
-      saveDir: $('sDir').textContent || (state.settings && state.settings.saveDir),
+      saveDir: cleanClientPath($('sDir').value) || (state.settings && state.settings.saveDir),
       byPlatform: $('sByPlatform').classList.contains('on'),
       byDate: $('sByDate').classList.contains('on'),
       naming: getSeg('sNaming', 'platform_title'),
@@ -3894,7 +3981,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       state._hadActive = anyActive
 
       if (firstLoad) syncSettingsUI()
-      else if ($('pathText').textContent !== (r.settings && r.settings.saveDir)) syncSettingsUI()
+      else if ($('pathText') && document.activeElement !== $('pathText') && $('pathText').value !== ((r.settings && r.settings.saveDir) || '')) syncSettingsUI()
       renderQueue()
       // 当前页面就地增量刷新，不整块清空
       if (state.pane === 'library' && state.libView === 'author') silentRefreshAuthors()
@@ -4131,12 +4218,27 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
   if ($('pdfPick')) {
     $('pdfPick').onclick = function () {
-      api('/api/pick-dir').then(function (r) {
-        if (r && r.ok && r.path && $('pdfDir')) {
-          $('pdfDir').value = r.path
-          toast('已选目录，点「保存设置」生效')
-        }
+      var curPdf = cleanClientPath(($('pdfDir') && $('pdfDir').value) || '')
+      var fallback = ((state.settings && state.settings.saveDir) || '') ? (((state.settings && state.settings.saveDir) || '') + '\\知识手册') : ''
+      pickDirectory($('pdfPick'), curPdf || fallback, '选择知识手册 PDF 目录（进入目标文件夹后点「打开」）').then(function (p) {
+        if (!p) return
+        if ($('pdfDir')) $('pdfDir').value = p
+        var pdfCfg = Object.assign({}, (state.settings && state.settings.pdf) || {}, { dir: p })
+        api('/api/settings', { pdf: pdfCfg }).then(function (r2) {
+          if (r2 && r2.ok) {
+            state.settings = r2.settings
+            syncSettingsUI()
+            toast('知识手册目录已更新：' + p)
+          }
+        })
       })
+    }
+  }
+  if ($('pdfOpenDir')) {
+    $('pdfOpenDir').onclick = function () {
+      var curPdf = cleanClientPath(($('pdfDir') && $('pdfDir').value) || '')
+      var fallback = ((state.settings && state.settings.saveDir) || '') ? (((state.settings && state.settings.saveDir) || '') + '\\知识手册') : ''
+      openFolderPath(curPdf || fallback, true)
     }
   }
 
