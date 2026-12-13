@@ -10,7 +10,7 @@
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
 [![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-1.1.0-f2560d?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-1.2.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
@@ -58,15 +58,18 @@ All of these are solved, and the code comments explain why each workaround exist
 
 > Douyin **requires a login** to parse (logged-out requests hit a captcha wall). Use the login banner on the home screen; the session is stored locally.
 
-## 17 MCP tools
+## 18 MCP tools
 
 | Tool | Purpose |
 | --- | --- |
 | **`ed_collect`** | **One-stop**: detects link type (video / gallery / creator / product / batch), downloads, optionally transcribes, returns local paths and metadata |
+| **`ed_setup`** | **One-click ffmpeg / yt-dlp bootstrap**: streams into the private toolbox, no admin rights, usable immediately |
 | `ed_shop` | E-commerce images and video (Taobao / JD / Pinduoduo) |
 | `ed_transcribe` | Extract a transcript from a video (queued task or library item) |
 | `ed_transcript` | Read a transcript: storyboard / SRT / plain text / structured JSON |
-| **`ed_corpus`** | **Merge transcripts of a creator / category / selected items into one .md/.txt** so an agent can read it in a single pass |\n| **`ed_render_pdf`** | **Render a publication-grade PDF with local Chrome**: markdown (agent writes it, zero key) / raw (original collection) / ai (in-app model) |\n| `ed_library` | Search the local library, assign categories, export Markdown |
+| **`ed_corpus`** | **Merge transcripts of a creator / category / selected items into one .md/.txt** so an agent can read it in a single pass |
+| **`ed_render_pdf`** | **Render a publication-grade PDF with local Chrome**: markdown (agent writes it, zero key) / raw (original collection) / ai (in-app model) |
+| `ed_library` | Search the local library, assign categories, export Markdown |
 | `ed_health` | Diagnostics: dependencies, logins, overseas network, cache usage |
 | `ed_panel` | Get the local workbench URL (login, manual picking) |
 | `ed_parse` | Parse only, no download |
@@ -147,13 +150,37 @@ Uninstall (including settings and task history):
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -PurgeData
 ```
 
-### External dependencies
+### External dependencies (one-click install since v1.2)
 
-Not bundled; `doctor` and the in-app dependency panel will tell you what is missing:
+Not bundled; `doctor` and the in-app dependency panel will tell you what is missing. **No terminal archaeology needed for ffmpeg / yt-dlp**:
 
-- **Chrome / Edge** — Douyin, Kuaishou and Xiaohongshu need a real browser to sniff streams
-- **ffmpeg** — merging, transcoding, audio extraction: `winget install Gyan.FFmpeg`
-- **yt-dlp** — Bilibili, Weibo, YouTube, TikTok: `winget install yt-dlp`
+```powershell
+everything-down setup            # fill only what is missing, into the private toolbox, no admin rights
+everything-down setup ffmpeg     # ffmpeg only (ffprobe included)
+everything-down setup --json     # machine-readable output for scripts / agents
+```
+
+- Everything lands in `~/.everything-down/bin`; **it takes effect immediately, no restart**.
+- The panel shows a banner when something is missing — click "auto-install" for the same result. Agents can call `ed_setup`.
+- System package managers still work (either way, they coexist):
+
+| Dependency | Used for | One-click | Manual |
+| --- | --- | --- | --- |
+| **Chrome / Edge** | Douyin, Kuaishou, Xiaohongshu need a real browser | ✗ | install Chrome or Edge |
+| **ffmpeg** | merging, transcoding, audio extraction | ✓ (Windows) | `winget install Gyan.FFmpeg` |
+| **yt-dlp** | Bilibili, Weibo, YouTube, TikTok | ✓ | `winget install yt-dlp` |
+
+> On macOS / Linux, ffmpeg is never installed with sudo: `setup` prints `brew install ffmpeg` / `sudo apt install -y ffmpeg` instead. yt-dlp is still downloadable automatically.
+
+### Standalone mode: free speech-to-text in 3 steps
+
+Standalone (no DSH host) has no bundled local ASR. Use the free SiliconFlow SenseVoice model:
+
+1. Panel → Settings → **Transcribe** → choose **SiliconFlow (recommended · free)**
+2. Create a key at [cloud.siliconflow.cn/account/ak](https://cloud.siliconflow.cn/account/ak)
+3. Paste it into the API Key field and save
+
+The base URL and model (`FunAudioLLM/SenseVoiceSmall`) are pre-filled for you.
 
 ## Usage
 

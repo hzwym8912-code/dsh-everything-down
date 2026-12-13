@@ -138,8 +138,24 @@ textarea#inp{height:116px;resize:vertical;min-height:92px;max-height:240px;line-
 .intake-foot{display:flex;align-items:center;gap:8px;margin-top:12px;padding-top:11px;
   border-top:1px dashed var(--line);font-size:11.5px;color:var(--ink3)}
 .intake-foot .path{font-family:var(--mono);color:var(--ink2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0;flex:1}
-.dep-banner{display:none;margin-top:12px;padding:10px 12px;border-radius:10px;
-  border:1px solid var(--amber-bd);background:var(--amber-soft);font-size:12px;color:var(--amber);line-height:1.7}
+.dep-banner{display:none;margin:0 0 14px;padding:9px 12px;border-radius:10px;
+  border:1px solid var(--amber-bd);background:var(--amber-soft);font-size:12px;color:var(--ink);line-height:1.6}
+.dep-banner.on{display:block}
+.dep-banner .drow{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.dep-banner .txt{flex:1;min-width:200px;color:var(--ink2)}
+.dep-banner .txt b{color:var(--amber);font-weight:700}
+.dep-banner .bar{flex:1;min-width:120px;height:6px;background:rgba(245,158,11,.18);border-radius:99px;overflow:hidden}
+.dep-banner .bar i{display:block;height:100%;width:0;background:var(--amber);transition:width .25s}
+.dep-banner.ok{border-color:var(--green-bd);background:var(--green-soft)}
+.dep-banner.ok .txt{color:var(--green)}
+.dep-banner .acts{display:flex;gap:6px;flex:0 0 auto}
+.envrow .eact{display:flex;gap:5px;flex:0 0 auto}
+.envrow .eprog{flex:0 0 120px;height:5px;background:var(--line-soft);border-radius:99px;overflow:hidden}
+.envrow .eprog i{display:block;height:100%;width:0;background:var(--accent);transition:width .25s}
+.freeTag{font-style:normal;font-size:9px;line-height:1.4;color:#fff;background:var(--green);padding:1px 4px;border-radius:4px;margin-left:3px;white-space:nowrap;vertical-align:1px}
+.free-tip{font-size:11.5px;line-height:1.7;color:var(--ink2);background:var(--green-soft);border:1px solid var(--green-bd);border-radius:9px;padding:8px 11px;margin:4px 0 8px}
+.free-tip a{color:var(--accent);text-decoration:none}
+.free-tip a:hover{text-decoration:underline}
 
 /* ── Preview Ticket ── */
 .ticket{margin-top:14px;overflow:hidden;display:none}
@@ -660,6 +676,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     </section>
 
     <div class="content">
+      <!-- 缺依赖横幅：只缺 ffmpeg / yt-dlp 时出现，全部就绪时完全隐藏 -->
+      <div class="dep-banner" id="depBanner"></div>
       <!-- ==================== 1. 下载台 ==================== -->
       <section class="pane on" id="pane-single">
         <!-- v1.1 批量任务区：按 batchId 渲染批次监控卡 -->
@@ -700,8 +718,6 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
                 <button class="btn" id="btnPreviewGo">先预览</button>
                 <span class="kbd">Ctrl+Enter</span>
               </div>
-
-              <div class="dep-banner" id="depBanner"></div>
 
               <div class="intake-foot">
                 <span>保存至</span>
@@ -989,7 +1005,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <div class="row2"><div class="lab">转写引擎</div>
         <div class="ctl"><div class="seg" id="tProvider">
           <button data-v="local">本地</button><button data-v="glm">GLM</button><button data-v="openai">OpenAI</button>
-          <button data-v="siliconflow">硅基流动</button><button data-v="custom">自定义</button>
+          <button data-v="siliconflow">硅基流动<span class="freeTag">推荐·免费</span></button><button data-v="custom">自定义</button>
         </div></div></div>
       <div id="tLocalTip" style="display:none;font-size:11.5px;margin:4px 0 6px"></div>
       <div class="row2" id="tKeyRow"><div class="lab">API Key</div>
@@ -998,6 +1014,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         <div class="ctl"><input class="inp mono" id="tBase" placeholder="https://api.siliconflow.cn/v1"></div></div>
       <div class="row2" id="tModelRow"><div class="lab">模型名</div>
         <div class="ctl"><input class="inp mono" id="tModel" placeholder="FunAudioLLM/SenseVoiceSmall"></div></div>
+      <div id="tFreeTip" class="free-tip" style="display:none">
+        免费可用：硅基流动提供免费的 <b class="mono">FunAudioLLM/SenseVoiceSmall</b> 中文语音识别，注册并复制 API Key 粘贴到上方即可。
+        <a href="https://cloud.siliconflow.cn/account/ak" target="_blank" rel="noopener">去获取免费 Key ↗</a>
+      </div>
     </section>
 
     <section class="grp">
@@ -1052,7 +1072,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     </section>
 
     <section class="grp">
-      <h3>缓存与依赖<span>SYSTEM</span></h3>
+      <h3>缓存与依赖<span>SYSTEM</span><button class="btn mini soft" id="btnDepAll" style="margin-left:auto;text-transform:none;letter-spacing:0">一键补齐全部</button></h3>
       <div class="row2"><div class="lab">临时缓存</div>
         <div class="ctl"><span class="hint2" id="tmpInfo" style="flex:1">检查中…</span><button class="btn mini" id="btnCleanTmp">清理残留</button></div></div>
       <div id="envBox"></div>
@@ -1259,7 +1279,15 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     librarySummary: null,
     transcribeByAuthor: {},
     libView: 'grid',
-    missionDone: null
+    missionDone: null,
+    // v1.2：环境体检 / 一键补齐
+    standalone: false,
+    binDir: '',
+    envList: [],
+    setupState: null,
+    depBusy: '',
+    depDismissed: false,
+    depDoneAt: 0
   }
   var PANE_TITLES = {
     single: '任务中心',
@@ -2947,7 +2975,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           this.disabled = true
           api('/api/library/transcribe-batch', { author: name }).then(function (r2) {
             if (!r2 || !r2.ok) { toast((r2 && r2.message) || '补转失败', true); return }
-            if (r2.needKey) { toast('还没配语音服务：装成 DSH 插件可免费用本地模型，或在设置里填 API Key', true); return }
+            if (r2.needKey) { needKeyToast(); return }
             toast('已排入补转 ' + r2.queued + ' 条' + (r2.skipped ? ('，跳过 ' + r2.skipped + ' 条') : '') + (r2.dup ? ('，已在队列 ' + r2.dup + ' 条') : ''))
             refresh(true)
           }).then(function () { el.disabled = false })
@@ -3074,7 +3102,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     btn.disabled = true
     api('/api/library/transcribe-batch', { allMissing: true }).then(function (r) {
       if (!r || !r.ok) { toast((r && r.message) || '补转失败', true); return }
-      if (r.needKey) { toast('还没配语音服务：装成 DSH 插件可免费用本地模型，或在设置里填 API Key', true); return }
+      if (r.needKey) { needKeyToast(); return }
       toast('已排入补转 ' + r.queued + ' 条' + (r.skipped ? ('，跳过 ' + r.skipped + ' 条（已有文稿或原片不在）') : ''))
       refresh(true)
       setTimeout(loadLibrary, 1500)
@@ -3087,7 +3115,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     if (!ids.length) { toast('先勾选素材'); return }
     api('/api/library/transcribe-batch', { ids: ids }).then(function (r) {
       if (!r || !r.ok) { toast((r && r.message) || '补转失败', true); return }
-      if (r.needKey) { toast('还没配语音服务：装成 DSH 插件可免费用本地模型，或在设置里填 API Key', true); return }
+      if (r.needKey) { needKeyToast(); return }
       toast('已排入补转 ' + r.queued + ' 条' + (r.skipped ? ('，跳过 ' + r.skipped + ' 条') : ''))
       refresh(true)
     })
@@ -3459,7 +3487,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   ['sByPlatform', 'sByDate', 'sRetry', 'sOpenAfter', 'tEnabled'].forEach(bindSw)
   bindSeg('sNaming'); bindSeg('sConflict'); bindSeg('sDefaultAction'); bindSeg('sQuality')
   bindSeg('sTheme', function (v) { applyTheme(v) })
-  bindSeg('tProvider', function () { syncTrFields() })
+  bindSeg('tProvider', function (v) { if (v === 'siliconflow') applySiliconflowPreset(); syncTrFields() })
   $('sMinus').onclick = function () { $('sConc').textContent = Math.max(1, Number($('sConc').textContent) - 1) }
   $('sPlus').onclick = function () { $('sConc').textContent = Math.min(8, Number($('sConc').textContent) + 1) }
 
@@ -3469,11 +3497,42 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     $('tKeyRow').style.display = isLocal ? 'none' : ''
     $('tBaseRow').style.display = (isLocal || p === 'glm' || p === 'openai') ? 'none' : ''
     $('tModelRow').style.display = (isLocal || p === 'openai') ? 'none' : ''
+    if ($('tFreeTip')) $('tFreeTip').style.display = p === 'siliconflow' ? '' : 'none'
     $('tLocalTip').style.display = isLocal ? '' : 'none'
-    if (isLocal) {
+    if (!isLocal) return
+    if (state.standalone) {
+      // 独立运行没有宿主本地引擎：别让用户卡在不可用的「本地」上
+      $('tLocalTip').style.color = 'var(--amber)'
+      $('tLocalTip').innerHTML = '⚠ 当前为独立运行模式，未连接 DSH 本地语音引擎；推荐切换到「硅基流动（免费）」填入 API Key 使用。'
+        + '<button class="btn mini soft" id="tToFree" style="margin-left:6px">一键切到硅基流动</button>'
+      var b = $('tToFree')
+      if (b) b.onclick = function () { setSeg('tProvider', 'siliconflow'); applySiliconflowPreset(); syncTrFields() }
+    } else {
       $('tLocalTip').style.color = state.localStt ? 'var(--green)' : 'var(--amber)'
       $('tLocalTip').textContent = state.localStt ? '✓ 宿主自带本地语音模型（SenseVoice）已就绪，完全免费离线运行' : '⚠ 未检测到宿主本地语音模型，请在 DSH 设置里开启语音输入，或切换云端引擎'
     }
+  }
+
+  // 选「硅基流动」时把空白项补成官方免费预设（绝不覆盖用户已填的内容）
+  function applySiliconflowPreset() {
+    var base = $('tBase'), model = $('tModel')
+    if (base && !base.value.trim()) base.value = 'https://api.siliconflow.cn/v1'
+    if (model && !model.value.trim()) model.value = 'FunAudioLLM/SenseVoiceSmall'
+  }
+
+  function openTranscribeSettings() {
+    if (!$('drawer').classList.contains('on')) openDrawer()
+    setTimeout(function () {
+      var seg = $('tProvider')
+      if (seg && seg.scrollIntoView) seg.scrollIntoView({ block: 'center', behavior: 'smooth' })
+      var key = $('tKey')
+      if (key) setTimeout(function () { try { key.focus() } catch (e) {} }, 350)
+    }, 150)
+  }
+
+  function needKeyToast() {
+    toast('还没配语音服务：推荐「硅基流动」免费模型 SenseVoice，正在打开设置…', true)
+    openTranscribeSettings()
   }
 
   function syncOpenWith() {
@@ -3565,21 +3624,64 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     })
   }
 
-  function loadEnv() {
-    api('/api/env').then(function (r) {
-      if (!r || !r.ok) return
-      var list = r.env || []
-      var ls = list.filter(function (x) { return x.key === 'localstt' })[0]
+  function loadEnv(silent) {
+    return api('/api/env').then(function (r) {
+      if (!r || !r.ok) return null
+      state.standalone = !!r.standalone
+      state.binDir = r.binDir || ''
+      state.envList = r.env || []
+      state.setupState = r.setup || null
+      var ls = state.envList.filter(function (x) { return x.key === 'localstt' })[0]
       state.localStt = !!(ls && ls.ok)
+      renderEnvRows()
       syncTrFields()
-      var h = ''
-      list.forEach(function (it) {
-        h += '<div class="envrow"><span class="nm">' + esc(it.name) + '</span>'
-          + '<span class="tag ' + (it.ok ? 'ok' : 'err') + '">' + (it.ok ? '就绪' : '缺失') + '</span>'
-          + '<span class="v" title="' + esc(it.version || it.install || '') + '">' + esc(it.version || it.install || '') + '</span></div>'
-      })
-      $('envBox').innerHTML = h
-    }).catch(function () {})
+      renderDepBanner()
+      return r
+    }).catch(function () { return null })
+  }
+
+  // 设置抽屉里的依赖行：已就绪显示来源；缺失且可自动装的给「一键安装」
+  function renderEnvRows() {
+    var box = $('envBox')
+    if (!box) return
+    var h = ''
+    state.envList.forEach(function (it) {
+      var st = state.setupState && state.setupState.items ? (state.setupState.items[it.key] || null) : null
+      var busy = state.depBusy === it.key || state.depBusy === '*' || !!(state.setupState && state.setupState.running)
+      var installing = busy && st && (st.status === 'downloading' || st.status === 'extracting')
+      var pct = st ? (Number(st.percent) || 0) : 0
+      h += '<div class="envrow"><span class="nm">' + esc(it.name) + '</span>'
+      h += '<span class="tag ' + (it.ok ? 'ok' : 'err') + '">' + (it.ok ? '就绪' : '缺失') + '</span>'
+      var tip = it.ok ? ((it.source ? it.source + ' · ' : '') + (it.version || '')) : (it.install || '')
+      h += '<span class="v" title="' + esc(tip) + '">' + esc(it.version || (it.ok ? '' : (it.install || ''))) + '</span>'
+      if (!it.ok) {
+        if (installing) {
+          h += '<span class="eprog"><i style="width:' + Math.max(3, pct) + '%"></i></span>'
+          h += '<span class="eact"><button class="btn mini" disabled>下载中 ' + pct + '%</button></span>'
+        } else if (st && st.status === 'error') {
+          h += '<span class="eact"><button class="btn mini" data-retry="' + esc(it.key) + '">重试</button><button class="btn mini flat" data-copy="' + esc(it.key) + '">复制命令</button></span>'
+        } else if (it.canAutoInstall !== false && (it.key === 'ffmpeg' || it.key === 'yt-dlp')) {
+          h += '<span class="eact"><button class="btn mini soft" data-inst="' + esc(it.key) + '">一键安装</button></span>'
+        }
+      }
+      h += '</div>'
+    })
+    box.innerHTML = h
+    box.querySelectorAll('[data-inst],[data-retry]').forEach(function (b) {
+      b.onclick = function () { startDep(this.getAttribute('data-inst') || this.getAttribute('data-retry')) }
+    })
+    box.querySelectorAll('[data-copy]').forEach(function (b) {
+      b.onclick = function () {
+        var k = this.getAttribute('data-copy')
+        var cmd = k === 'ffmpeg' ? 'winget install Gyan.FFmpeg' : 'winget install yt-dlp'
+        try { navigator.clipboard.writeText(cmd); toast('已复制：' + cmd) } catch (e) { toast(cmd) }
+      }
+    })
+    var all = $('btnDepAll')
+    if (all) {
+      var can = state.envList.some(function (it) { return !it.ok && it.canAutoInstall !== false && (it.key === 'ffmpeg' || it.key === 'yt-dlp') })
+      all.style.display = can ? '' : 'none'
+    }
   }
 
   function openDrawer() {
@@ -3655,46 +3757,108 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     })
   }
 
-  // ==================== 缺依赖横幅 ====================
-  var depInstalling = ''
+  // ==================== 缺依赖横幅 / 一键补齐 ====================
   function renderDepBanner() {
     var box = $('depBanner')
     if (!box) return
-    api('/api/env').then(function (r) {
-      if (!r || !r.ok) return
-      var ls = (r.env || []).filter(function (e) { return e.key === 'localstt' })[0]
-      state.localStt = !!(ls && ls.ok)
-      var miss = []
-      ;['ffmpeg', 'yt-dlp'].forEach(function (k) {
-        var it = (r.env || []).filter(function (e) { return e.key === k })[0]
-        if (it && !it.ok) miss.push({ key: k, name: it.name })
-      })
-      if (!miss.length && !depInstalling) { box.style.display = 'none'; return }
-      var h = '<b>缺少下载工具</b>：' + miss.map(function (m) { return esc(m.name) }).join('、')
-      miss.forEach(function (m) { h += ' <button class="btn mini" data-inst="' + esc(m.key) + '" style="margin-left:6px">一键安装 ' + esc(m.name) + '</button>' })
-      if (depInstalling) h += '<div style="margin-top:4px">正在安装 ' + esc(depInstalling) + '…</div>'
-      box.innerHTML = h; box.style.display = 'block'
-      box.querySelectorAll('[data-inst]').forEach(function (b) {
-        b.onclick = function () {
-          var k = this.getAttribute('data-inst')
-          depInstalling = k; renderDepBanner()
-          api('/api/install-dep', { key: k }).then(function (r2) {
-            toast((r2 && r2.message) || '开始安装')
-            var poll = setInterval(function () {
-              api('/api/install-dep').then(function (r3) {
-                var j = (r3 && r3.job) || {}
-                if (!j.running) {
-                  clearInterval(poll); depInstalling = ''
-                  toast(j.ok ? '依赖安装完成' : '安装失败，可手动运行 winget 安装', !j.ok)
-                  renderDepBanner()
-                }
-              })
-            }, 2500)
-          })
+    if (state.depDismissed) { box.classList.remove('on'); return }
+
+    // 刚补齐成功：先绿 3 秒，再收起并刷新真实状态
+    if (state.depDoneAt && Date.now() - state.depDoneAt < 3000) {
+      box.classList.add('ok')
+      box.innerHTML = '<div class="drow"><span class="txt">✓ 依赖已补齐，可立即使用</span></div>'
+      box.classList.add('on')
+      return
+    }
+
+    var st = state.setupState
+    if (state.depBusy && st) {
+      var pct = Number(st.percent) || 0
+      var cur = st.current && st.items ? st.items[st.current] : null
+      if (cur && Number(cur.percent) > pct) pct = Number(cur.percent)
+      var liveMsg = (cur && cur.message) ? (st.current + ' · ' + cur.message) : (st.message || '准备中…')
+      box.classList.remove('ok')
+      box.innerHTML = '<div class="drow"><span class="txt"><b>正在补齐依赖</b>：' + esc(liveMsg) + '</span>'
+        + '<span class="bar"><i style="width:' + Math.max(4, pct) + '%"></i></span>'
+        + '<span class="hint2 mono">' + pct + '%</span></div>'
+      box.classList.add('on')
+      return
+    }
+
+    var miss = (state.envList || []).filter(function (it) {
+      return !it.ok && (it.key === 'ffmpeg' || it.key === 'yt-dlp') && it.canAutoInstall !== false
+    })
+    if (!miss.length) { box.classList.remove('on'); box.classList.remove('ok'); return }
+
+    box.classList.remove('ok')
+    box.innerHTML = '<div class="drow"><span class="txt">检测到缺少 <b>' + miss.map(function (m) { return esc(m.name) }).join('、')
+      + '</b>（影响音视频合并与部分平台解析）</span>'
+      + '<span class="acts"><button class="btn mini pri" id="depGo">一键自动补齐</button>'
+      + '<button class="btn mini flat" id="depLater">暂不处理</button></span></div>'
+    box.classList.add('on')
+    var go = $('depGo')
+    if (go) go.onclick = function () { startDep('') }
+    var later = $('depLater')
+    if (later) later.onclick = function () { state.depDismissed = true; renderDepBanner() }
+  }
+
+  function startDep(key) {
+    if (state.depBusy) return
+    state.depBusy = key || '*'
+    var body = key ? { targets: [key] } : {}
+    api('/api/env/setup', body).then(function (r) {
+      if (!r || !r.ok) {
+        state.depBusy = ''
+        toast('启动补齐失败：' + ((r && r.message) || '未知原因'), true)
+        loadEnv()
+        return
+      }
+      state.setupState = r.setup || null
+      renderDepBanner()
+      pollDep(function (ok) {
+        state.depBusy = ''
+        if (ok) {
+          state.depDoneAt = Date.now()
+          state.depDismissed = false
+          renderDepBanner()
+          setTimeout(function () { state.depDoneAt = 0; loadEnv() }, 3000)
+        } else {
+          loadEnv()
+          toast('补齐失败：可重试，或按提示手动安装', true)
         }
       })
-    }).catch(function () {})
+    }).catch(function () { state.depBusy = ''; toast('启动补齐失败', true) })
   }
+
+  function pollDep(done) {
+    var started = Date.now()
+    var timer = setInterval(function () {
+      api('/api/env/setup/status').then(function (r) {
+        if (!r || !r.ok) return
+        state.setupState = r.setup || null
+        state.envList = r.env || state.envList
+        renderEnvRows()
+        renderDepBanner()
+        if (state.setupState && !state.setupState.running) {
+          clearInterval(timer)
+          // 刷新一次真实环境（新工具应立刻被识别，不需要重启）
+          api('/api/env').then(function (r2) {
+            if (r2 && r2.ok) {
+              state.envList = r2.env || state.envList
+              renderEnvRows()
+            }
+            done(!(state.setupState && state.setupState.error))
+          })
+        } else if (Date.now() - started > 10 * 60 * 1000) {
+          clearInterval(timer)
+          done(false)
+        }
+      }).catch(function () {})
+    }, 1200)
+  }
+
+  var btnDepAll = $('btnDepAll')
+  if (btnDepAll) btnDepAll.onclick = function () { startDep('') }
 
   // ==================== 智能增量轮询 ====================
   var pollTimer = null
@@ -4248,9 +4412,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   refresh(true).then(function () { applyHashOnInit() })
   refreshLoginPill()
   refreshNetPill()
-  renderDepBanner()
+  loadEnv(true)
   setInterval(refreshNetPill, 60000)
-  setInterval(renderDepBanner, 60000)
+  setInterval(function () { if (!state.depBusy) loadEnv(true) }, 60000)
   // 面板起来 3 秒后静默检查更新（断网静默跳过，不打扰）
   setTimeout(function () { silentCheckUpdate(false) }, 3000)
   // 顺手拉一次素材库总数给侧边栏徽章

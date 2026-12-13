@@ -17,6 +17,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs'
 import { homedir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { findChrome, findFfmpeg, findYtdlp } from '../lib/engine.js'
+import { getSetupState, setupTools, getBinDir } from '../lib/setup.js'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -25,7 +27,7 @@ const PKG = (function () {
 })()
 const VERSION = String(PKG.version || '0.0.0')
 
-const DATA_DIR = join(homedir(), '.everything-down')
+const DATA_DIR = process.env.ED_DATA_DIR || join(homedir(), '.everything-down')
 const LOGIN_PROFILE = join(DATA_DIR, 'chrome')
 
 function c(color, s) {
@@ -102,22 +104,13 @@ async function cmdMcp(argv) {
 
 // ------------------------------------------------------------------ doctor
 
-const CHROME_CANDIDATES = [
-  'C:/Program Files/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Google/Chrome/Application/chrome.exe',
-  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
-  'C:/Program Files/Microsoft/Edge/Application/msedge.exe',
-  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  '/usr/bin/google-chrome',
-  '/usr/bin/chromium',
-  '/usr/bin/chromium-browser'
-]
-
-function whichOne(cmd) {
-  const r = spawnSync(process.platform === 'win32' ? 'where' : 'which', [cmd], { encoding: 'utf8', timeout: 6000, windowsHide: true })
-  if (r.status !== 0) return ''
-  const line = String(r.stdout || '').split(/\r?\n/).map(function (s) { return s.trim() }).filter(Boolean)[0]
-  return line || ''
+/** 工具从哪儿来的：私有工具箱 / 系统 */
+function toolSourceOf(p) {
+  if (!p) return ''
+  try {
+    if (String(p).toLowerCase().indexOf(String(getBinDir()).toLowerCase()) === 0) return '私有工具箱'
+  } catch (e) {}
+  return '系统'
 }
 
 function dirSize(dir) {
@@ -156,11 +149,9 @@ async function probeNet() {
 
 async function collectDoctorData() {
   const nodeOk = Number(process.versions.node.split('.')[0]) >= 18
-  let chrome = ''
-  for (const p of CHROME_CANDIDATES) { if (existsSync(p)) { chrome = p; break } }
-  if (!chrome) chrome = whichOne('chrome') || whichOne('google-chrome') || whichOne('msedge')
-  const ffmpeg = whichOne('ffmpeg')
-  const ytdlp = whichOne('yt-dlp')
+  const chrome = findChrome()
+  const ffmpeg = findFfmpeg()
+  const ytdlp = findYtdlp()
   const tmp = dirSize(join(DATA_DIR, 'tmp'))
   const net = await probeNet()
   // 顺带看一眼有没有新版本（静默容错：离线只是少一行，不影响 doctor 结论）
@@ -171,9 +162,11 @@ async function collectDoctorData() {
   } catch (e) { upd = null }
   return {
     node: { ok: nodeOk, version: process.version, need: '>= 18' },
-    chrome: { ok: !!chrome, path: chrome },
-    ffmpeg: { ok: !!ffmpeg, path: ffmpeg },
-    ytdlp: { ok: !!ytdlp, path: ytdlp },
+    chrome: { ok: !!chrome, path: chrome || '', source: toolSourceOf(chrome) },
+    ffmpeg: { ok: !!ffmpeg, path: ffmpeg || '', source: toolSourceOf(ffmpeg) },
+    ytdlp: { ok: !!ytdlp, path: ytdlp || '', source: toolSourceOf(ytdlp) },
+    binDir: getBinDir(),
+    setup: getSetupState(),
     login: {
       dir: LOGIN_PROFILE,
       douyin: cookieFileExists(),
@@ -210,8 +203,8 @@ async function cmdDoctor(argv) {
   const rows = [
     ['Node.js', d.node.ok, d.node.version, d.node.ok ? '' : '需要 Node.js >= 18，去 https://nodejs.org 安装'],
     ['Chrome / Edge', d.chrome.ok, d.chrome.path || '未找到', d.chrome.ok ? '' : '装 Chrome 或 Edge（抖音/快手/小红书要靠它跑页面）'],
-    ['ffmpeg', d.ffmpeg.ok, d.ffmpeg.path || '未找到', d.ffmpeg.ok ? '' : 'winget install Gyan.FFmpeg'],
-    ['yt-dlp', d.ytdlp.ok, d.ytdlp.path || '未找到', d.ytdlp.ok ? '' : 'winget install yt-dlp'],
+    ['ffmpeg', d.ffmpeg.ok, (d.ffmpeg.path || '未找到') + (d.ffmpeg.ok && d.ffmpeg.source ? '（' + d.ffmpeg.source + '）' : ''), d.ffmpeg.ok ? '' : '运行 everything-down setup ffmpeg 一键自动补齐（免管理员权限）'],
+    ['yt-dlp', d.ytdlp.ok, (d.ytdlp.path || '未找到') + (d.ytdlp.ok && d.ytdlp.source ? '（' + d.ytdlp.source + '）' : ''), d.ytdlp.ok ? '' : '运行 everything-down setup yt-dlp 一键自动补齐（免管理员权限）'],
     ['境外网络', d.net.ok, d.net.ok ? ('可访问 ' + d.net.ms + 'ms') : '连不上', d.net.ok ? '' : 'YouTube/TikTok/X/IG/FB 需要先开代理或 VPN'],
     ['登录档案', d.login.douyin, d.login.dir, d.login.douyin ? '' : '首次用抖音/淘宝/拼多多时在面板里扫码即可自动生成'],
     ['临时缓存', true, d.tmp.files + ' 个文件 · ' + fmtSize(d.tmp.bytes), ''],
@@ -506,6 +499,84 @@ async function cmdCollect(argv) {
   }
 }
 
+// ------------------------------------------------------------------ setup
+
+async function cmdSetup(argv) {
+  if (hasFlag(argv, '--help') || hasFlag(argv, '-h')) {
+    console.log(`
+  ${c('bold', 'everything-down setup')} ${c('dim', '[ffmpeg] [yt-dlp] [--force] [--json]')}
+
+  免安装、免管理员权限地把缺的工具补到私有工具箱：
+    ${c('dim', '~/.everything-down/bin')}（可用 ED_DATA_DIR 覆盖）
+
+    ${c('dim', '不带目标 = 只补缺的；带目标 = 只补指定项；--force = 已装也重下')}
+`)
+    return
+  }
+  const asJson = hasFlag(argv, '--json')
+  const force = hasFlag(argv, '--force')
+  const wanted = argv.slice(1).filter(function (a) { return a === 'ffmpeg' || a === 'yt-dlp' })
+  const list = wanted.length ? wanted : ['ffmpeg', 'yt-dlp'].filter(function (k) {
+    return !(k === 'ffmpeg' ? findFfmpeg() : findYtdlp())
+  })
+
+  if (!list.length && !force) {
+    if (asJson) process.stdout.write(JSON.stringify({ ok: true, message: '依赖已就绪', setup: getSetupState() }, null, 2) + '\n')
+    else console.log('  ' + c('g', '✓') + ' ffmpeg / yt-dlp 都已就绪，无需补齐。')
+    return
+  }
+
+  if (!asJson) {
+    console.log('')
+    console.log('  ' + c('bold', 'Everything Down') + ' ' + c('dim', 'v' + VERSION) + '  一键补齐：' + list.join('、'))
+    console.log('  ' + c('dim', '下载到：' + getBinDir() + '（不写系统目录，不需要管理员权限）'))
+    console.log('')
+  }
+
+  let lastLine = ''
+  let state = null
+  try {
+    state = await setupTools({
+      targets: list.length ? list : undefined,
+      force: force,
+      onProgress: function (st) {
+        if (asJson) return
+        const line = String(st.message || '')
+        if (line && line !== lastLine) {
+          lastLine = line
+          process.stdout.write('\r  ' + c('dim', line.padEnd(48, ' ')))
+        }
+      }
+    })
+  } catch (e) {
+    if (asJson) process.stdout.write(JSON.stringify({ ok: false, error: String((e && e.message) || e) }, null, 2) + '\n')
+    else console.log('\n  ' + c('r', '✗') + ' 补齐失败：' + String((e && e.message) || e))
+    process.exitCode = 1
+    return
+  }
+
+  if (asJson) {
+    process.stdout.write(JSON.stringify({
+      ok: !state.error,
+      message: state.message,
+      binDir: getBinDir(),
+      setup: state
+    }, null, 2) + '\n')
+  } else {
+    process.stdout.write('\r' + ' '.repeat(54) + '\r')
+    for (const key of ['ffmpeg', 'yt-dlp']) {
+      const it = state.items[key] || {}
+      const mark = it.status === 'ready' ? c('g', '✓') : c('r', '✗')
+      console.log('  ' + mark + ' ' + key.padEnd(10, ' ') + c('dim', it.status === 'ready'
+        ? (it.path + (it.version ? '  · ' + it.version : ''))
+        : (it.error || it.message || it.status)))
+    }
+    console.log('')
+    console.log(state.error ? ('  ' + c('y', state.message)) : ('  ' + c('g', '依赖已补齐，可立即使用（不用重启面板）。')))
+  }
+  if (state.error) process.exitCode = 1
+}
+
 // ------------------------------------------------------------------ 帮助 / 参数
 
 function getFlag(argv, name) {
@@ -532,6 +603,7 @@ function printHelp() {
   ${c('bold', '用法')}
     everything-down [serve] [--port 7788] [--open]    起本地工作台（不带参数默认 serve --open）
     everything-down mcp                               stdio 模式跑 MCP Server（给 AI 客户端接）
+    everything-down setup [ffmpeg] [yt-dlp] [--force] 免安装一键补齐依赖（下到私有工具箱，免管理员）
     everything-down update [--check] [--json]         检查并一键更新到最新版
     everything-down doctor [--json]                   环境体检：缺什么、怎么装
     everything-down collect <url> [选项]              命令行一站式采集
@@ -582,6 +654,7 @@ async function main() {
   if (first === 'serve' || first === '' || first === '.') return cmdServe(argv, first === '' || first === '.')
   if (first === 'mcp') return cmdMcp(argv)
   if (first === 'doctor') return cmdDoctor(argv)
+  if (first === 'setup') return cmdSetup(argv)
   if (first === 'update' || first === 'upgrade') return cmdUpdate(argv)
   if (first === 'collect' || first === 'get' || first === 'dl') return cmdCollect(argv)
   if (first === 'mcp-config' || first === 'mcpconfig') return cmdMcpConfig(argv)

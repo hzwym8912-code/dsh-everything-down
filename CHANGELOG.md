@@ -1,5 +1,45 @@
 # 更新日志
 
+## 1.2.0
+
+### 新机开箱：缺依赖一键补齐 + 动态探测
+
+新电脑装完插件通常缺 `ffmpeg` / `yt-dlp`，以前只能自己开终端敲 winget，而且刚装完当前进程还认不到。这一版把整条链路做通。
+
+### 新增：私有工具箱与动态探测
+
+- 私有工具目录 `~/.everything-down/bin`（支持 `ED_DATA_DIR` 覆盖），一键补齐的产物都落这里，**不需要管理员权限**，也不污染系统 PATH。
+- `lib/engine.js` 改为动态查找 `findChrome()` / `findFfmpeg()` / `findFfprobe()` / `findYtdlp()`，查找顺序：环境变量 → 私有工具箱 → PATH → **WinGet Links** → 常见安装路径 → **WinGet Packages 浅扫描**（解决刚跑完 winget 但 PATH 未刷新）。
+- 探测结果带 1.5 秒短缓存，补齐成功即清缓存：**装完下一秒就能下载/转写，不用重启面板或 Agent**。
+- `lib/transcribe.js` 的时长读取与抽音频改用动态 `findFfmpeg()` / `findFfprobe()`。
+
+### 新增：一键补齐引擎 `lib/setup.js`
+
+- 纯 Node 原生实现（`fetch` 流式下载 + `fs` 原子落盘 + 系统 `tar`/PowerShell 解压），**零新增 npm 依赖**。
+- `yt-dlp`：官方源 + gh-proxy 备源自动回退；先写 `.part` 并实时上报进度，校验 `MZ` 文件头与体积后原子改名，最后 `--version` 确认可运行。
+- `ffmpeg`：下载官方 zip → 解压 → 递归找 `ffmpeg.exe` + `ffprobe.exe` → 复制进私有工具箱 → `-version` 校验；失败自动清临时文件。
+- **单并发锁**：连点/重复调用只会有一个真下载，其余直接拿到当前状态。
+- macOS / Linux 的 ffmpeg 不做 sudo 安装，只给无风险建议命令；yt-dlp 仍可自动下载。
+- 失败报人话原因，并给 `winget` 备用命令。
+
+### 新增：接口 / CLI / MCP
+
+- `GET /api/env` 返回 `standalone`、`binDir`、每项的 `source` / `canAutoInstall` 与 `setup` 状态。
+- `POST /api/env/setup`（异步启动 + 立刻返回）与 `GET /api/env/setup/status`（进度轮询）。
+- CLI 新增 `everything-down setup [ffmpeg] [yt-dlp] [--force] [--json]`，实时打印进度；`doctor` 改用动态探测，能识别私有工具箱与 WinGet。
+- MCP 新增 **`ed_setup`**（共 18 个工具），默认等补齐完成并返回可用状态；`ed_health` 的缺失提示改成「调 ed_setup 或 everything-down setup」。
+
+### 修复：独立模式体检与转写默认配置不再误导
+
+- 非 DSH 独立运行时，体检第一项由「本地语音识别（宿主自带）· 去 DSH 设置开启」改为「语音转写引擎」：已填 Key 显示服务商 / 模型 / 已配置；未填则明确推荐「硅基流动免费 SenseVoice」。
+- 独立模式下 `loadSettings()` 不再把用户卡在不可用的「本地」预设，未配置时默认给出 `siliconflow + https://api.siliconflow.cn/v1 + FunAudioLLM/SenseVoiceSmall`。
+
+### 工作台 UI
+
+- 首页顶部缺依赖横幅：只在缺 `ffmpeg` / `yt-dlp` 时出现，支持「一键自动补齐」实时进度、「暂不处理」本次收起，完成后变绿 3 秒自动收起。
+- 设置 →「缓存与依赖」：标题右侧「一键补齐全部」，每个可自动安装的缺失项有「一键安装」，安装中显示百分比，失败给「重试 / 复制命令」，已就绪显示来源与路径 tooltip。
+- 设置 →「语音转文字」：「硅基流动」标注「推荐·免费」，点选自动预填官方免费预设，展示免费 Key 引导；独立模式点「本地」会提示并给「一键切到硅基流动」按钮；转写缺 Key 时直接打开设置并定位到转写区块。
+
 ## 1.1.0
 
 ### 批量下载与实时进度体验重构

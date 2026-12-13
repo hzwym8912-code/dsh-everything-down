@@ -741,6 +741,50 @@ async function toolLibrary(args) {
   }
 }
 
+async function toolSetup(args) {
+  const body = { force: args.force === true }
+  if (Array.isArray(args.targets) && args.targets.length) {
+    body.targets = args.targets.filter(function (t) { return t === 'ffmpeg' || t === 'yt-dlp' })
+  }
+  const r = await api('/api/env/setup', { method: 'POST', body: body })
+  if (!r || !r.ok) return { text: '启动补齐失败：' + ((r && r.message) || '未知原因'), error: true }
+
+  // 流式下载可能几分钟：轮询状态，最多等 8 分钟；超时就交回给 Agent，不留假成功
+  const deadline = Date.now() + 8 * 60 * 1000
+  let st = r.setup || { running: true, items: {} }
+  let lastMsg = ''
+  while (Date.now() < deadline) {
+    await sleep(1500)
+    const s = await api('/api/env/setup/status')
+    if (s && s.ok && s.setup) {
+      st = s.setup
+      const msg = String(st.message || '')
+      if (msg && msg !== lastMsg) { lastMsg = msg; log('setup: ' + msg) }
+      if (!st.running) break
+    }
+  }
+  if (st.running) return { text: '补齐还在后台跑（超过 8 分钟）。稍后再调 ed_health 看结果，或重试一次。', error: true, data: st }
+
+  const lines = []
+  for (const k of ['ffmpeg', 'yt-dlp']) {
+    const it = (st.items || {})[k] || {}
+    const done = it.status === 'ready'
+    lines.push((done ? '✓ ' : '✗ ') + k + '：' + (done
+      ? (it.path + (it.version ? ' · ' + it.version : ''))
+      : (it.error || it.message || '未完成')))
+  }
+  const env = (await api('/api/env')) || {}
+  const tail = st.error ? ('\n\n' + st.error) : '\n\n依赖已补齐，可立即使用（无需重启面板）。'
+  return {
+    text: '一键补齐结果：\n' + lines.join('\n') + tail + '\n\n接着用 ed_collect / ed_author 继续即可。',
+    error: !!st.error,
+    data: {
+      setup: st,
+      env: (env.env || []).map(function (e) { return { key: e.key, name: e.name, ok: !!e.ok, version: e.version || '' } })
+    }
+  }
+}
+
 async function toolHealth() {
   const env = await api('/api/env')
   const author = await api('/api/author/state')
@@ -750,6 +794,7 @@ async function toolHealth() {
   const state = await api('/api/state')
 
   const envList = env.env || []
+  const standalone = env.standalone === true
   const fail = envList.filter(function (e) { return !e.ok })
   const active = (state.tasks || []).filter(function (t) {
     return t.status === 'running' || t.status === 'pending' || t.status === 'parsing'
@@ -780,14 +825,28 @@ async function toolHealth() {
   if (!author.loggedIn && author.known) todo.push('让用户在面板点「登录抖音」扫码')
   if (!tb || !pd) todo.push('要扒淘宝/拼多多的商品图就先扫码登录（京东不用）')
   if (!net.ok) todo.push('要下 YouTube/TikTok 这类境外平台的视频，先让用户开代理或 VPN')
-  if (fail.length) todo.push('缺依赖：' + fail.map(function (e) { return e.name }).join('、') + '，按上面提示安装')
+  const autoFix = fail.filter(function (e) {
+    return (e.key === 'ffmpeg' || e.key === 'yt-dlp') && e.canAutoInstall !== false
+  })
+  const manualFix = fail.filter(function (e) { return autoFix.indexOf(e) < 0 })
+  if (autoFix.length) {
+    todo.push('缺依赖：' + autoFix.map(function (e) { return e.name }).join('、') +
+      '，可调用 `ed_setup` 或运行 `everything-down setup` 一键自动补齐（免管理员权限）')
+  }
+  if (manualFix.length) {
+    todo.push('缺依赖：' + manualFix.map(function (e) { return e.name }).join('、') + '，按上面提示手动安装')
+  }
+  if (standalone && fail.some(function (e) { return e.key === 'localstt' })) {
+    todo.push('独立模式还没有语音转写 Key：在工作台设置 → 语音转文字选「硅基流动」免费模型（FunAudioLLM/SenseVoiceSmall）填入 API Key')
+  }
   if (hasUpd) todo.push('发现新版本 v' + upd.latestVersion + '，可在工作台顶栏一键更新或运行 `everything-down update`')
 
   return {
     text: lines.join('\n') + (todo.length ? '\n\n下一步建议：\n- ' + todo.join('\n- ') : '\n\n一切就绪，可以直接开始采集。'),
     data: {
       ok: fail.length === 0,
-      env: envList.map(function (e) { return { key: e.key, name: e.name, ok: !!e.ok } }),
+      standalone: standalone,
+      env: envList.map(function (e) { return { key: e.key, name: e.name, ok: !!e.ok, source: e.source || '', canAutoInstall: e.canAutoInstall !== false } }),
       douyinLoggedIn: !!author.loggedIn,
       taobaoLoggedIn: tb,
       pddLoggedIn: pd,
@@ -970,6 +1029,21 @@ const TOOLS = [
     }
   },
   {
+    name: 'ed_setup',
+    description: '一键补齐缺失的 ffmpeg / yt-dlp：流式下载到私有工具箱（~/.everything-down/bin），不需要管理员权限，装完立即可用、无需重启。新电脑首次使用或抓流/转写报“缺少 ffmpeg / yt-dlp”时调它。默认等任务完成并返回结果。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        targets: {
+          type: 'array',
+          items: { type: 'string', enum: ['ffmpeg', 'yt-dlp'] },
+          description: '要补的目标，省略=补所有缺失项'
+        },
+        force: { type: 'boolean', description: '已装也强制重下（默认 false）' }
+      }
+    }
+  },
+  {
     name: 'ed_health',
     description: '体检：依赖是否齐全（Chrome/ffmpeg/yt-dlp）、抖音与淘宝拼多多登录态、境外网络连通性、临时缓存占用、当前队列活跃数。Agent 遇到抓不到时先调它，再一句人话告诉用户该干什么。',
     inputSchema: { type: 'object', properties: {} }
@@ -1080,6 +1154,7 @@ const HANDLERS = {
   ed_transcript: toolTranscript,
   ed_library: toolLibrary,
   ed_health: toolHealth,
+  ed_setup: toolSetup,
   ed_panel: toolPanel,
   ed_parse: toolParse,
   ed_download: toolDownload,
@@ -1148,4 +1223,4 @@ rl.on('line', function (line) {
   })
 })
 rl.on('close', function () { killOwnPanel(); process.exit(0) })
-log('server v' + VERSION + ' started, 15 tools, waiting for requests')
+log('server v' + VERSION + ' started, ' + TOOLS.length + ' tools, waiting for requests')

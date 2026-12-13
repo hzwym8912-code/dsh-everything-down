@@ -10,7 +10,7 @@
 [![Windows](https://img.shields.io/badge/platform-Windows-0078d4?style=flat-square)]()
 [![Node](https://img.shields.io/badge/node-%3E%3D18-339933?style=flat-square)]()
 [![MCP](https://img.shields.io/badge/MCP-2.0-7c3aed?style=flat-square)]()
-[![Version](https://img.shields.io/badge/version-1.1.0-f2560d?style=flat-square)]()
+[![Version](https://img.shields.io/badge/version-1.2.0-f2560d?style=flat-square)]()
 
 <img src="assets/hero.jpg" alt="Everything Down" width="100%" />
 
@@ -60,14 +60,17 @@ Claude Code、Cursor、Codex、Antigravity、OpenClaw 都能通过 MCP 全自动
 
 > 抖音现在**必须登录**才给解析（未登录会被验证码页拦住）。面板首页有登录状态条，点「登录抖音」扫码即可，登录态存在本机。
 
-## 17 个 MCP 工具
+## 18 个 MCP 工具
 
 Agent 调这几个就够了：
 
 | 工具 | 干什么 |
 | --- | --- |
 | **`ed_collect`** | **一站式**：自动识别链接类型（单视频/图集/作者主页/商品/批量），下载 + 可选提取文案，一次返回本地路径与元数据 |
-| **`ed_corpus`** | **把博主/分类/选定素材的文稿合并成单个 .md/.txt**，Agent 一次读完，省掉逐条读文稿 |\n| **`ed_render_pdf`** | **本地 Chrome 渲染出版级 PDF**：markdown（Agent 自己提炼完直接出书，零 Key）/ raw（原文合集）/ ai（插件内模型提炼） |\n| `ed_shop` | 电商商品图与商品视频（淘宝/京东/拼多多） |
+| **`ed_setup`** | **一键补齐 ffmpeg / yt-dlp**：流式下载到私有工具箱，免管理员权限，装完立即可用 |
+| **`ed_corpus`** | **把博主/分类/选定素材的文稿合并成单个 .md/.txt**，Agent 一次读完，省掉逐条读文稿 |
+| **`ed_render_pdf`** | **本地 Chrome 渲染出版级 PDF**：markdown（Agent 自己提炼完直接出书，零 Key）/ raw（原文合集）/ ai（插件内模型提炼） |
+| `ed_shop` | 电商商品图与商品视频（淘宝/京东/拼多多） |
 | `ed_transcribe` | 给视频提取文案（队列任务或素材库历史素材都行） |
 | `ed_transcript` | 读文稿：分镜表 / SRT 字幕 / 纯文本 / 结构化 JSON |
 | `ed_library` | 搜本地素材库、打分类、导出 Markdown 清单 |
@@ -151,13 +154,37 @@ powershell -ExecutionPolicy Bypass -File scripts\install.ps1
 powershell -ExecutionPolicy Bypass -File scripts\uninstall.ps1 -PurgeData
 ```
 
-### 外部依赖
+### 外部依赖（v1.2 起可一键补齐）
 
-插件本身不打包这些，`doctor` 和面板「设置 → 环境依赖」都会提示：
+插件本身不打包这些，`doctor` 和面板「设置 → 环境依赖」都会提示。**缺 ffmpeg / yt-dlp 时不用自己开终端**：
 
-- **Chrome / Edge**：抖音、快手、小红书要开网页抓流
-- **ffmpeg**：合并音视频、转码、提取音频 —— `winget install Gyan.FFmpeg`
-- **yt-dlp**：B站、微博、YouTube、TikTok 等 —— `winget install yt-dlp`
+```powershell
+everything-down setup            # 只补缺的，下到私有工具箱，免管理员权限
+everything-down setup ffmpeg     # 只补 ffmpeg（含 ffprobe）
+everything-down setup --json     # 给脚本 / Agent 消费
+```
+
+- 产物落在 `~/.everything-down/bin`，不写系统目录；**装完立刻生效，不用重启面板**。
+- 面板顶部有缺依赖横幅，点「一键自动补齐」同样效果；Agent 可以直接调 `ed_setup`。
+- 也可以继续用系统包管理器（二选一，不冲突）：
+
+| 依赖 | 用在哪 | 一键补齐 | 手动安装 |
+| --- | --- | --- | --- |
+| **Chrome / Edge** | 抖音、快手、小红书开网页抓流 | ✗（请自行安装） | 装 Chrome 或 Edge |
+| **ffmpeg** | 合并音视频、转码、提取音频 | ✓（Windows） | `winget install Gyan.FFmpeg` |
+| **yt-dlp** | B站、微博、YouTube、TikTok 等 | ✓ | `winget install yt-dlp` |
+
+> macOS / Linux 的 ffmpeg 不做 sudo 安装，`setup` 会给出 `brew install ffmpeg` / `sudo apt install -y ffmpeg` 建议；yt-dlp 仍可自动下载。
+
+### 独立运行（不装 DSH）怎么配语音转写
+
+独立模式没有 DSH 宿主自带的本地语音模型，推荐用**硅基流动的免费 SenseVoice**：
+
+1. 打开面板 → 设置 →「语音转文字」→ 选「硅基流动（推荐·免费）」
+2. 到 [cloud.siliconflow.cn/account/ak](https://cloud.siliconflow.cn/account/ak) 注册并复制 API Key
+3. 粘贴到 API Key 输入框 → 保存
+
+接口地址和模型名会自动预填 `https://api.siliconflow.cn/v1` 与 `FunAudioLLM/SenseVoiceSmall`，不用手敲。
 
 ## 用法
 
