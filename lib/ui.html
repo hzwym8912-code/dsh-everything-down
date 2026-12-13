@@ -553,6 +553,30 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .vprog-inline{height:4px;background:var(--line-soft);border-radius:99px;overflow:hidden;margin-top:4px}
 .vprog-inline i{display:block;height:100%;background:var(--accent)}
 
+/* ── v1.2.4 批量分组 / 历史折叠条 / 队列筛选兜底 ── */
+.bgroup-head{display:flex;align-items:center;gap:9px;flex-wrap:wrap;margin:2px 0 10px;font-size:13px;font-weight:750;color:var(--ink2)}
+.bgroup-head .hint2{font-weight:400;font-size:11.5px;color:var(--ink3)}
+.bgroup-head .sp{flex:1}
+.bc-sum{display:flex;align-items:center;gap:11px;padding:9px 14px;min-height:58px;border:1px solid var(--line);border-radius:12px;background:var(--card);margin-bottom:8px;transition:border-color .12s,background .12s}
+.bc-sum:hover{border-color:var(--ink3);background:var(--card2)}
+.bs-av{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--accent),#ff8f5c);color:#fff;font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:0 0 auto}
+.bs-main{min-width:0;flex:1}
+.bs-top{display:flex;align-items:center;gap:7px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.bs-time{font-size:11.5px;color:var(--ink3);font-weight:400}
+.bs-sub{font-size:11.5px;color:var(--ink2);margin-top:3px;display:flex;gap:7px;flex-wrap:wrap;align-items:center}
+.bs-sub .saved{color:var(--green);font-weight:700}
+.bs-acts{display:flex;gap:6px;align-items:center;flex:0 0 auto;flex-wrap:wrap}
+.q-search-wrap{position:relative;display:inline-flex;align-items:center}
+.q-search-wrap .q-search{padding-right:24px}
+.q-search-clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);border:0;background:none;color:var(--ink3);font-size:12px;padding:2px 5px;border-radius:5px;line-height:1;cursor:pointer}
+.q-search-clear:hover{color:var(--ink);background:var(--line-soft)}
+.q-empty-filter{border:1.5px dashed var(--accent-bd);background:var(--accent-soft);border-radius:11px;padding:24px 16px;text-align:center;color:var(--ink2);font-size:12.5px;line-height:1.8}
+.q-empty-filter b{display:block;color:var(--ink);font-size:13.5px;margin-bottom:4px}
+.q-empty-filter .btn{margin-top:10px}
+@keyframes qflash{0%,100%{box-shadow:0 0 0 0 rgba(242,86,13,0)}35%{box-shadow:0 0 0 3px rgba(242,86,13,.45)}}
+.qrow.flash{animation:qflash 1.6s ease-in-out 1;border-color:var(--accent)}
+@media (max-width:760px){.bc-sum{flex-wrap:wrap}.bs-acts{width:100%;justify-content:flex-end}}
+
 .pane{display:none}
 .pane.on{display:block}
 
@@ -683,8 +707,6 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <div class="dep-banner" id="depBanner"></div>
       <!-- ==================== 1. 下载台 ==================== -->
       <section class="pane on" id="pane-single">
-        <!-- v1.1 批量任务区：按 batchId 渲染批次监控卡 -->
-        <div id="batchCards"></div>
         <div class="split">
           <!-- 左栏：万能输入 + 预览 -->
           <div>
@@ -724,7 +746,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
               <div class="intake-foot">
                 <span>保存至</span>
-                <input class="path" id="pathText" value="" placeholder="输入或粘贴保存目录，回车生效" title="可直接输入或粘贴文件夹路径，按回车保存">
+                <input class="path" id="pathText" name="ed_save_dir" value="" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="输入或粘贴保存目录，回车生效" title="可直接输入或粘贴文件夹路径，按回车保存">
                 <button class="btn mini" id="btnPick">改位置</button>
               </div>
             </div>
@@ -751,7 +773,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
                 <button data-f="done">已完成</button>
                 <button data-f="error">失败</button>
               </div>
-              <input class="inp q-search" id="qSearch" placeholder="搜标题/平台…">
+              <div class="q-search-wrap">
+                <input type="search" class="inp q-search" id="qSearch" name="ed_queue_search" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" data-lpignore="true" placeholder="搜标题/平台…">
+                <button class="q-search-clear" id="qClear" type="button" title="清空搜索" style="display:none">✕</button>
+              </div>
               <span class="sp"></span>
               <button class="btn mini soft" id="btnRetryAll" style="display:none">重试失败</button>
               <button class="btn mini flat" id="btnClear">清空已结束</button>
@@ -759,6 +784,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
             <div class="q-list" id="queue"></div>
           </div>
         </div>
+        <!-- v1.1 批量任务区：永远排在单条下载区下方；历史批次默认折叠成单行 -->
+        <div id="batchCards"></div>
       </section>
 
       <!-- ==================== 2. 作者主页 ==================== -->
@@ -935,7 +962,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     <section class="grp">
       <h3>存储与交互<span>STORAGE &amp; UX</span></h3>
       <div class="row2"><div class="lab">保存目录</div>
-        <div class="ctl"><input class="inp mono" id="sDir" placeholder="输入或粘贴保存目录，回车生效" style="flex:1;min-width:0"><button class="btn mini" id="sPick">选择</button><button class="btn mini flat" id="sOpenDir">打开</button></div></div>
+        <div class="ctl"><input class="inp mono" id="sDir" name="ed_settings_save_dir" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="输入或粘贴保存目录，回车生效" style="flex:1;min-width:0"><button class="btn mini" id="sPick">选择</button><button class="btn mini flat" id="sOpenDir">打开</button></div></div>
       <div class="row2"><div class="lab">按平台分目录</div>
         <div class="ctl"><button class="sw" id="sByPlatform" role="switch" aria-checked="false"><i></i></button><span class="hint2">抖音、快手各自建子文件夹</span></div></div>
       <div class="row2"><div class="lab">按日期分目录</div>
@@ -1063,7 +1090,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           <button data-v="forest">墨绿笔记风</button>
         </div></div></div>
       <div class="row2"><div class="lab">知识手册目录</div>
-        <div class="ctl"><input class="inp mono" id="pdfDir" placeholder="留空 = 保存目录/知识手册" style="flex:1;min-width:0">
+        <div class="ctl"><input class="inp mono" id="pdfDir" name="ed_settings_know_dir" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="留空 = 保存目录/知识手册" style="flex:1;min-width:0">
           <button class="btn mini" id="pdfPick">改位置</button><button class="btn mini flat" id="pdfOpenDir">打开</button></div></div>
       <div class="row2"><div class="lab">作者主页默认模式</div>
         <div class="ctl"><div class="seg" id="batchMode">
@@ -1661,6 +1688,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           go.style.display = ''
           go.textContent = r.kind === 'author' ? '去作者主页抓取 →'
             : (r.kind === 'shop' ? '去网购页抓原图 →' : '去图文页保存原图 →')
+        } else if (r.kind === 'video' && r.dupCount > 0 && (r.dupTaskId || r.dupInLibrary)) {
+          // 重复链接：直接给一个能落到实处的入口
+          go.style.display = ''
+          go.textContent = r.dupTaskId ? '定位到队列 →' : '去素材库查看 →'
         } else {
           go.style.display = 'none'
         }
@@ -1687,6 +1718,21 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var ins = state.inspect
     var raw = $('inp').value.trim()
     if (!ins || !raw) return
+    if (ins.kind === 'video' && ins.dupCount > 0) {
+      if (ins.dupTaskId) {
+        resetQueueFilters()
+        refresh(true).then(function () {
+          setTimeout(function () { flashQueueRow(ins.dupTaskId) }, 120)
+        })
+      } else if (ins.dupInLibrary) {
+        switchPane('library')
+        setTimeout(function () {
+          var s = $('libSearch')
+          if (s) { s.value = ''; s.focus() }
+        }, 200)
+      }
+      return
+    }
     if (ins.kind === 'author') {
       switchPane('author'); $('auInp').value = raw; $('auGo').click()
     } else if (ins.kind === 'shop') {
@@ -1710,6 +1756,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           toast(msg)
           $('inp').value = ''
           syncInputButtons()
+          maybeResetQueueFilters()
           refresh(true)
         } else toast((r && r.message) || '批量入队失败', true)
       }).catch(function () { toast('入队失败', true) })
@@ -1721,6 +1768,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         toast('已加入下载队列，后台正在解析下载')
         $('inp').value = ''
         syncInputButtons()
+        maybeResetQueueFilters()
         refresh(true)
       } else toast((r && r.message) || '入队失败', true)
     }).catch(function () { toast('入队失败', true) })
@@ -1812,6 +1860,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
             state.parsed = null
             renderResult()
             syncInputButtons()
+            maybeResetQueueFilters()
             refresh(true)
           } else toast((r && r.message) || '加入失败', true)
         })
@@ -1828,10 +1877,24 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     return '<span>' + abbr + '</span>'
   }
 
-  function renderQueueInto(containerId, list, scope) {
+  function renderQueueInto(containerId, list, scope, totalCount) {
     var box = $(containerId)
     if (!box) return
     if (!list.length) {
+      // 真为空 vs 被搜索/筛选隐藏：有任务但当前筛选没命中时，绝不能再说「队列是空的」
+      if (scope === 'single' && Number(totalCount) > 0) {
+        var qtxt = state.qSearch.trim()
+        var fname = ({ active: '进行中', done: '已完成', error: '失败' })[state.qFilter] || ''
+        var cond = qtxt ? ('当前搜索「' + esc(qtxt) + '」下没有匹配项') : ('当前「' + fname + '」筛选下没有任务')
+        box.innerHTML = '<div class="q-empty-filter">'
+          + '<b>' + cond + '（队列共有 ' + totalCount + ' 条任务）</b>'
+          + '<span>清空搜索或切换筛选即可查看全部任务，新提交的下载会自动显示</span><br>'
+          + '<button class="btn mini soft" data-qreset="1">✕ 清除筛选，显示全部 ' + totalCount + ' 条</button>'
+          + '</div>'
+        var rb = box.querySelector('[data-qreset]')
+        if (rb) rb.onclick = function () { resetQueueFilters(); renderQueue() }
+        return
+      }
       box.innerHTML = '<div class="empty"><b>'
         + (scope === 'author' ? '还没有作者批量下载任务' : '队列是空的')
         + '</b>'
@@ -1959,7 +2022,40 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if (q && (String(t.title || '') + ' ' + String(t.filename || '') + ' ' + platLabel(t.platform)).toLowerCase().indexOf(q) < 0) return false
       return true
     })
-    renderQueueInto('queue', singleFiltered, 'single')
+    renderQueueInto('queue', singleFiltered, 'single', singleAll.length)
+  }
+
+  // ==================== 队列筛选复位 / 搜索框防自动填充 ====================
+  function syncQClearBtn() {
+    var el = $('qClear')
+    if (el) el.style.display = state.qSearch ? '' : 'none'
+  }
+  function setQSearch(v) {
+    state.qSearch = String(v == null ? '' : v)
+    var el = $('qSearch')
+    if (el) el.value = state.qSearch
+    syncQClearBtn()
+  }
+  function resetQueueFilters() {
+    setQSearch('')
+    state.qFilter = 'all'
+    var box = $('qFilter')
+    if (box) {
+      box.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-f') === 'all') })
+    }
+  }
+  /** 新任务入队前复位：搜索词、或停在「已完成/失败」筛选时，自动切回全部，否则新任务看不见 */
+  function maybeResetQueueFilters() {
+    if (state.qSearch.trim() || state.qFilter === 'done' || state.qFilter === 'error') resetQueueFilters()
+  }
+  function flashQueueRow(id) {
+    var row = document.querySelector('.qrow[data-id="' + String(id).replace(/"/g, '\\"') + '"]')
+    if (!row) return
+    row.classList.remove('flash')
+    void row.offsetWidth
+    row.classList.add('flash')
+    if (row.scrollIntoView) row.scrollIntoView({ behavior: 'smooth', block: 'center' })
+    setTimeout(function () { row.classList.remove('flash') }, 1800)
   }
 
   // ==================== v1.1 全局任务条 / 侧边迷你卡 ====================
@@ -2048,12 +2144,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // ==================== v1.1 批次监控卡 ====================
-  var batchUi = { focus: 'active', page: {} }
+  var batchUi = { focus: 'active', page: {}, expanded: {} }
   function batchTaskRows(batch, filter, pageLimit) {
     var all = (state.tasks || []).filter(function (t) { return String(t.batchId) === String(batch.batchId) })
     var pick = all.filter(function (t) {
       var tr = t.transcript || {}
-      if (filter === 'active') return t.status === 'running' || t.status === 'parsing' || tr.status === 'running' || t.status === 'error' || t.status === 'cancelled' || tr.status === 'error'
+      if (filter === 'active') return t.status === 'running' || t.status === 'parsing' || tr.status === 'running' || tr.status === 'queued' || t.status === 'error' || t.status === 'cancelled' || tr.status === 'error'
       if (filter === 'queued') return t.status === 'pending' || (t.status === 'done' && tr.status === 'queued')
       if (filter === 'done') return t.status === 'done' && (!t.autoTranscribe || tr.status === 'done')
       if (filter === 'error') return t.status === 'error' || t.status === 'cancelled' || tr.status === 'error'
@@ -2063,86 +2159,143 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     return { total: pick.length, rows: pick.slice(0, limit) }
   }
 
+  function batchModeName(mode) {
+    return ({ video: '仅原片', video_transcribe: '原片+转文案', transcript_only: '仅留文案' })[mode] || ''
+  }
+  function batchIsRunning(b, pipePaused) {
+    return !!b.hasActive || (pipePaused && ((Number(b.dlPending) || 0) > 0 || (Number(b.trQueued) || 0) > 0))
+  }
+
+  /** 完整双轨监控卡：运行中默认展开；历史批次点「展开详情」也复用这张 */
+  function batchCardHtml(b, isHistory) {
+    var dlPct = b.total ? Math.round(b.dlDone / b.total * 100) : 0
+    var trPct = b.total ? Math.round(b.trDone / b.total * 100) : 0
+    var speechDocs = Math.max(0, (Number(b.trDone) || 0) - (Number(b.noSpeech) || 0))
+    var modeName = batchModeName(b.mode)
+    var list = batchTaskRows(b, batchUi.focus, true)
+    var activeN = batchTaskRows(b, 'active').total
+    var pipe = state.pipeline || {}
+    var pipePaused = !!(pipe.downloadPaused || pipe.transcribePaused)
+    var pauseAct = pipePaused ? 'resume' : 'pause'
+    var pauseLabel = pipe.pausing ? '⏳ 正在暂停…' : (pipePaused ? '▶ 继续排队' : '⏸ 暂停排队')
+    return '<div class="batch-card" data-batch="' + esc(b.batchId) + '">'
+      + '<div class="bc-head">'
+      +   '<div class="bc-row1">'
+      +     '<div class="bc-av">' + esc(String(b.label || '批').slice(0, 1)) + '</div>'
+      +     '<div style="min-width:0"><div class="bc-title">' + esc(b.label || '批量任务')
+      +       (b.platform ? '<span class="tag">' + esc(platLabel(b.platform)) + '</span>' : '')
+      +       (modeName ? '<span class="tag run">' + esc(modeName) + '</span>' : '')
+      +       (pipe.pausing ? '<span class="tag">正在暂停</span>' : (pipePaused ? '<span class="tag">已暂停</span>' : (b.hasActive ? '<span class="tag run">● 运行中</span>' : '<span class="tag ok">已结束</span>')))
+      +     '</div>'
+      +     '<div class="bc-meta"><span>共 <b>' + b.total + '</b> 条</span>'
+      +       '<span>已入库 <b>' + b.dlDone + '</b></span>'
+      +       '<span>已出文稿 <b>' + speechDocs + '</b> 条' + (b.totalChars ? '（' + fmtCount(b.totalChars) + ' 字）' : '') + '</span>'
+      +       (b.noSpeech ? '<span>' + b.noSpeech + ' 条无口播</span>' : '')
+      +       (b.dlError + b.trError ? '<span style="color:var(--red)">失败 ' + (b.dlError + b.trError) + '</span>' : '')
+      +     '</div></div>'
+      +     '<span class="sp"></span>'
+      +     (isHistory ? '' : ('<button class="btn mini" data-bctl="' + pauseAct + '" data-bid="' + esc(b.batchId) + '"' + (pipe.pausing ? ' disabled' : '') + '>' + pauseLabel + '</button>'
+      +       '<button class="btn mini" data-bctl="cancel_pending" data-bid="' + esc(b.batchId) + '">⏹ 取消未开始</button>'))
+      +     (speechDocs ? '<button class="btn mini pri" data-bpdf="' + esc(b.batchId) + '">✨ ' + (isHistory ? '生成知识 PDF' : ('先用 ' + speechDocs + ' 条出 PDF')) + '</button>' : '')
+      +     (isHistory ? '<button class="btn mini" data-bcollapse="' + esc(b.batchId) + '">收起详情 ▴</button>' : '')
+      +   '</div>'
+      +   '<div class="pipe-grid">'
+      +     '<div class="pipe-box' + (b.dlActive ? ' active' : '') + '">'
+      +       '<div class="pipe-top"><span>① 视频下载轨</span><span class="mono">' + dlPct + '%</span></div>'
+      +       '<div class="pbar dl"><i style="width:' + dlPct + '%"></i></div>'
+      +       '<div class="pipe-sub"><span>' + b.dlDone + '/' + b.total + ' 完成' + (b.dlActive ? ' · 下载中 ' + b.dlActive : '') + '</span>'
+      +         '<span>' + [b.speed ? hsize(b.speed) + '/s' : '', b.dlPending ? '排队 ' + b.dlPending : '', b.dlError ? '失败 ' + b.dlError : ''].filter(Boolean).join(' · ') + '</span></div>'
+      +     '</div>'
+      +     '<div class="pipe-box' + (b.trRunning ? ' active' : '') + '">'
+      +       '<div class="pipe-top"><span>② 本地语音转写轨</span><span class="mono">' + trPct + '%</span></div>'
+      +       '<div class="pbar tr"><i style="width:' + trPct + '%"></i></div>'
+      +       '<div class="pipe-sub"><span>' + b.trDone + '/' + b.total + ' 已出文稿' + (b.trRunning ? ' · 正在转 ' + b.trRunning : '') + '</span>'
+      +         '<span>' + (b.trQueued ? '排队 ' + b.trQueued : '') + (b.etaSec ? ' · 剩 ~' + Math.max(1, Math.round(b.etaSec / 60)) + 'm' : '') + '</span></div>'
+      +     '</div>'
+      +     (b.mode === 'transcript_only'
+          ? '<div class="pipe-stat"><div class="pipe-stat-big">已省 ' + hsize(b.savedBytes) + '</div><div class="pipe-stat-sub">' + (b.mediaDeleted || 0) + ' 条原片已安全清理</div></div>'
+          : '<div class="pipe-stat"><div class="pipe-stat-big">' + fmtCount(b.totalChars) + ' 字</div><div class="pipe-stat-sub">已提取文稿字数</div></div>')
+      +   '</div>'
+      + '</div>'
+      + '<div class="bc-tabs">'
+      +   '<span class="tag">批次 ' + esc(String(b.batchId).slice(-6)) + '</span>'
+      +   '<div class="seg" id="bseg-' + esc(b.batchId) + '">'
+      +     '<button data-bf="active"' + (batchUi.focus === 'active' ? ' class="on"' : '') + '>正在执行 & 失败 (' + activeN + ')</button>'
+      +     '<button data-bf="all"' + (batchUi.focus === 'all' ? ' class="on"' : '') + '>全部 (' + b.total + ')</button>'
+      +     '<button data-bf="queued"' + (batchUi.focus === 'queued' ? ' class="on"' : '') + '>排队中 (' + (b.dlPending + b.trQueued) + ')</button>'
+      +     '<button data-bf="done"' + (batchUi.focus === 'done' ? ' class="on"' : '') + '>已完成 (' + b.trDone + ')</button>'
+      +     '<button data-bf="error"' + (batchUi.focus === 'error' ? ' class="on"' : '') + '>失败 (' + (b.dlError + b.trError) + ')</button>'
+      +   '</div>'
+      +   '<span class="sp"></span>'
+      +   '<button class="btn mini soft" data-bctl="retry_failed" data-bid="' + esc(b.batchId) + '">↻ 一键重试失败</button>'
+      +   '<button class="btn mini flat" data-bctl="clear_done" data-bid="' + esc(b.batchId) + '">清空已完成</button>'
+      + '</div>'
+      + '<div class="bc-list">' + (list.rows.length ? list.rows.map(function (t) { return batchRowHtml(t) }).join('') : '<div class="empty" style="padding:14px">这个筛选下没有任务</div>') + '</div>'
+      + (list.total > list.rows.length
+        ? '<div class="bc-foot"><span>已显示 ' + list.rows.length + ' / ' + list.total + ' 条</span><button class="btn mini" data-bmore="' + esc(b.batchId) + '">加载更多</button></div>'
+        : '<div class="bc-foot"><span>' + (b.dlPending ? (b.dlPending + ' 条排队') : (b.trQueued ? (b.trQueued + ' 条待转写') : '当前筛选已全部显示')) + '</span><span class="mono">实时同步 · ' + (b.updatedAt ? fmtAgo(b.updatedAt) : '刚刚') + '</span></div>')
+      + '</div>'
+  }
+
+  /** 历史批次：默认折叠的单行摘要条（约 58px），不再霸屏 */
+  function batchSummaryHtml(b) {
+    var modeName = batchModeName(b.mode)
+    var failed = (Number(b.dlError) || 0) + (Number(b.trError) || 0)
+    var speechDocs = Math.max(0, (Number(b.trDone) || 0) - (Number(b.noSpeech) || 0))
+    var sub = '下载 ' + b.dlDone + '/' + b.total
+      + ' · 文稿 ' + speechDocs + ' 条' + (b.totalChars ? '（' + fmtCount(b.totalChars) + ' 字）' : '')
+      + (b.noSpeech ? ' · ' + b.noSpeech + ' 条无口播' : '')
+    var saved = (b.mode === 'transcript_only' && Number(b.savedBytes) > 0)
+      ? '<span class="saved">已省 ' + hsize(b.savedBytes) + '</span>' : ''
+    return '<div class="bc-sum" data-batch="' + esc(b.batchId) + '">'
+      + '<div class="bs-av">' + esc(String(b.label || '批').slice(0, 1)) + '</div>'
+      + '<div class="bs-main"><div class="bs-top">' + esc(b.label || '批量任务')
+      +   (b.platform ? '<span class="tag">' + esc(platLabel(b.platform)) + '</span>' : '')
+      +   (modeName ? '<span class="tag run">' + esc(modeName) + '</span>' : '')
+      +   '<span class="tag ok">✓ 已结束</span>'
+      +   (failed ? '<span class="tag err">失败 ' + failed + '</span>' : '')
+      +   '<span class="bs-time">' + (b.updatedAt ? fmtAgo(b.updatedAt) : '刚刚') + '</span></div>'
+      +   '<div class="bs-sub"><span>' + sub + '</span>' + saved + '</div></div>'
+      + '<div class="bs-acts">'
+      +   '<button class="btn mini" data-bexpand="' + esc(b.batchId) + '">展开详情 ▾</button>'
+      +   (speechDocs ? '<button class="btn mini pri" data-bpdf="' + esc(b.batchId) + '">✨ 生成知识 PDF</button>' : '')
+      +   '<button class="btn mini flat" data-bremove="' + esc(b.batchId) + '" title="从列表移除这个已结束批次">✕</button>'
+      + '</div></div>'
+  }
+
   function renderBatchCards() {
     var box = $('batchCards')
     if (!box) return
     var batches = (state.pipeline && state.pipeline.batches) || []
     if (!batches.length) { box.innerHTML = ''; return }
+    var pipe = state.pipeline || {}
+    var pipePaused = !!(pipe.downloadPaused || pipe.transcribePaused)
+    var active = [], history = []
+    batches.forEach(function (b) { (batchIsRunning(b, pipePaused) ? active : history).push(b) })
     var html = ''
-    batches.forEach(function (b) {
-      var dlPct = b.total ? Math.round(b.dlDone / b.total * 100) : 0
-      var trPct = b.total ? Math.round(b.trDone / b.total * 100) : 0
-      var modeName = ({ video: '仅原片', video_transcribe: '原片+转文案', transcript_only: '仅留文案' })[b.mode] || ''
-      var list = batchTaskRows(b, batchUi.focus, true)
-      var activeN = batchTaskRows(b, 'active').total
-      var pipe = state.pipeline || {}
-      var pipePaused = !!(pipe.downloadPaused || pipe.transcribePaused)
-      var pauseAct = pipePaused ? 'resume' : 'pause'
-      var pauseLabel = pipe.pausing ? '⏳ 正在暂停…' : (pipePaused ? '▶ 继续排队' : '⏸ 暂停排队')
-      html += '<div class="batch-card" data-batch="' + esc(b.batchId) + '">'
-        + '<div class="bc-head">'
-        +   '<div class="bc-row1">'
-        +     '<div class="bc-av">' + esc(String(b.label || '批').slice(0, 1)) + '</div>'
-        +     '<div style="min-width:0"><div class="bc-title">' + esc(b.label || '批量任务')
-        +       (b.platform ? '<span class="tag">' + esc(platLabel(b.platform)) + '</span>' : '')
-        +       (modeName ? '<span class="tag run">' + esc(modeName) + '</span>' : '')
-        +       (pipe.pausing ? '<span class="tag">正在暂停</span>' : (pipePaused ? '<span class="tag">已暂停</span>' : (b.hasActive ? '<span class="tag run">● 运行中</span>' : '<span class="tag ok">已结束</span>')))
-        +     '</div>'
-        +     '<div class="bc-meta"><span>共 <b>' + b.total + '</b> 条</span>'
-        +       '<span>已入库 <b>' + b.dlDone + '</b></span>'
-        +       '<span>已出文稿 <b>' + b.trDone + '</b> 条' + (b.totalChars ? '（' + fmtCount(b.totalChars) + ' 字）' : '') + '</span>'
-        +       (b.dlError + b.trError ? '<span style="color:var(--red)">失败 ' + (b.dlError + b.trError) + '</span>' : '')
-        +     '</div></div>'
-        +     '<span class="sp"></span>'
-        +     '<button class="btn mini" data-bctl="' + pauseAct + '" data-bid="' + esc(b.batchId) + '"' + (pipe.pausing ? ' disabled' : '') + '>' + pauseLabel + '</button>'
-        +     '<button class="btn mini" data-bctl="cancel_pending" data-bid="' + esc(b.batchId) + '">⏹ 取消未开始</button>'
-        +     (b.trDone ? '<button class="btn mini pri" data-bpdf="' + esc(b.batchId) + '">✨ 先用 ' + b.trDone + ' 条出 PDF</button>' : '')
-        +   '</div>'
-        +   '<div class="pipe-grid">'
-        +     '<div class="pipe-box' + (b.dlActive ? ' active' : '') + '">'
-        +       '<div class="pipe-top"><span>① 视频下载轨</span><span class="mono">' + dlPct + '%</span></div>'
-        +       '<div class="pbar dl"><i style="width:' + dlPct + '%"></i></div>'
-        +       '<div class="pipe-sub"><span>' + b.dlDone + '/' + b.total + ' 完成' + (b.dlActive ? ' · 下载中 ' + b.dlActive : '') + '</span>'
-        +         '<span>' + [b.speed ? hsize(b.speed) + '/s' : '', b.dlPending ? '排队 ' + b.dlPending : '', b.dlError ? '失败 ' + b.dlError : ''].filter(Boolean).join(' · ') + '</span></div>'
-        +     '</div>'
-        +     '<div class="pipe-box' + (b.trRunning ? ' active' : '') + '">'
-        +       '<div class="pipe-top"><span>② 本地语音转写轨</span><span class="mono">' + trPct + '%</span></div>'
-        +       '<div class="pbar tr"><i style="width:' + trPct + '%"></i></div>'
-        +       '<div class="pipe-sub"><span>' + b.trDone + '/' + b.total + ' 已出文稿' + (b.trRunning ? ' · 正在转 ' + b.trRunning : '') + '</span>'
-        +         '<span>' + (b.trQueued ? '排队 ' + b.trQueued : '') + (b.etaSec ? ' · 剩 ~' + Math.max(1, Math.round(b.etaSec / 60)) + 'm' : '') + '</span></div>'
-        +     '</div>'
-        +     (b.mode === 'transcript_only'
-          ? '<div class="pipe-stat"><div class="pipe-stat-big">已省 ' + hsize(b.savedBytes) + '</div><div class="pipe-stat-sub">' + (b.mediaDeleted || 0) + ' 条原片已安全清理</div></div>'
-          : '<div class="pipe-stat"><div class="pipe-stat-big">' + fmtCount(b.totalChars) + ' 字</div><div class="pipe-stat-sub">已提取文稿字数</div></div>')
-        +   '</div>'
-        + '</div>'
-        + '<div class="bc-tabs">'
-        +   '<span class="tag">批次 ' + esc(String(b.batchId).slice(-6)) + '</span>'
-        +   '<div class="seg" id="bseg-' + esc(b.batchId) + '">'
-        +     '<button data-bf="active"' + (batchUi.focus === 'active' ? ' class="on"' : '') + '>正在执行 & 失败 (' + activeN + ')</button>'
-        +     '<button data-bf="all"' + (batchUi.focus === 'all' ? ' class="on"' : '') + '>全部 (' + b.total + ')</button>'
-        +     '<button data-bf="queued"' + (batchUi.focus === 'queued' ? ' class="on"' : '') + '>排队中 (' + (b.dlPending + b.trQueued) + ')</button>'
-        +     '<button data-bf="done"' + (batchUi.focus === 'done' ? ' class="on"' : '') + '>已完成 (' + b.trDone + ')</button>'
-        +     '<button data-bf="error"' + (batchUi.focus === 'error' ? ' class="on"' : '') + '>失败 (' + (b.dlError + b.trError) + ')</button>'
-        +   '</div>'
-        +   '<span class="sp"></span>'
-        +   '<button class="btn mini soft" data-bctl="retry_failed" data-bid="' + esc(b.batchId) + '">↻ 一键重试失败</button>'
-        +   '<button class="btn mini flat" data-bctl="clear_done" data-bid="' + esc(b.batchId) + '">清空已完成</button>'
-        + '</div>'
-        + '<div class="bc-list">' + (list.rows.length ? list.rows.map(function (t) { return batchRowHtml(t) }).join('') : '<div class="empty" style="padding:14px">这个筛选下没有任务</div>') + '</div>'
-        + (list.total > list.rows.length
-          ? '<div class="bc-foot"><span>已显示 ' + list.rows.length + ' / ' + list.total + ' 条</span><button class="btn mini" data-bmore="' + esc(b.batchId) + '">加载更多</button></div>'
-          : '<div class="bc-foot"><span>' + (b.dlPending ? (b.dlPending + ' 条排队') : (b.trQueued ? (b.trQueued + ' 条待转写') : '当前筛选已全部显示')) + '</span><span class="mono">实时同步 · ' + (b.updatedAt ? fmtAgo(b.updatedAt) : '刚刚') + '</span></div>')
-        + '</div>'
-    })
+    if (active.length) {
+      html += '<div class="bgroup-head"><b>进行中的批量任务</b><span class="tag run">● ' + active.length + ' 个运行中</span></div>'
+      active.forEach(function (b) { html += batchCardHtml(b, false) })
+    }
+    if (history.length) {
+      html += '<div class="bgroup-head"><b>历史批量任务</b><span class="hint2">' + history.length + ' 个已结束</span>'
+        + '<span class="sp"></span><button class="btn mini flat" data-bclearall="1">清空已结束批次</button></div>'
+      history.forEach(function (b) {
+        html += batchUi.expanded[b.batchId] ? batchCardHtml(b, true) : batchSummaryHtml(b)
+      })
+    }
     box.innerHTML = html
 
     box.querySelectorAll('[data-bctl]').forEach(function (el) {
       el.onclick = function () {
         var act = this.getAttribute('data-bctl')
         var bid = this.getAttribute('data-bid')
+        if (!bid) { toast('缺少批次 id', true); return }
         if (act === 'clear_done') {
-          api('/api/tasks/clear', { scope: 'all' }).then(function () { toast('已清空已结束任务'); refresh(true) })
+          api('/api/tasks/clear', { scope: 'batch', batchId: bid }).then(function () {
+            toast('已清空该批次已完成任务（单条队列与其他批次不受影响）')
+            refresh(true)
+          })
           return
         }
         api('/api/batch/control', { action: act, batchId: bid }).then(function (r) {
@@ -2156,7 +2309,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       el.onclick = function () {
         var bid = this.getAttribute('data-bpdf')
         var b = ((state.pipeline && state.pipeline.batches) || []).filter(function (x) { return x.batchId === bid })[0]
-        var ids = (state.tasks || []).filter(function (t) { return String(t.batchId) === bid && t.transcript && t.transcript.status === 'done' }).map(function (t) { return t.id })
+        var ids = (state.tasks || []).filter(function (t) { return String(t.batchId) === bid && t.transcript && t.transcript.status === 'done' && !t.transcript.noSpeech }).map(function (t) { return t.id })
         openPdfModal({ ids: ids, author: (b && b.authorName) || '' })
       }
     })
@@ -2165,6 +2318,41 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     })
     box.querySelectorAll('[data-bmore]').forEach(function (el) {
       el.onclick = function () { var bid = this.getAttribute('data-bmore'); batchUi.page[bid] = (batchUi.page[bid] || 30) + 30; renderBatchCards() }
+    })
+    box.querySelectorAll('[data-bexpand]').forEach(function (el) {
+      el.onclick = function () {
+        var bid = this.getAttribute('data-bexpand')
+        batchUi.expanded[bid] = true
+        renderBatchCards()
+      }
+    })
+    box.querySelectorAll('[data-bcollapse]').forEach(function (el) {
+      el.onclick = function () {
+        var bid = this.getAttribute('data-bcollapse')
+        delete batchUi.expanded[bid]
+        renderBatchCards()
+      }
+    })
+    box.querySelectorAll('[data-bremove]').forEach(function (el) {
+      el.onclick = function () {
+        var bid = this.getAttribute('data-bremove')
+        api('/api/tasks/clear', { scope: 'batch', batchId: bid }).then(function (r) {
+          if (!r || !r.ok) { toast('移除失败', true); return }
+          delete batchUi.expanded[bid]
+          toast('已移除该批次的已结束记录（单条队列与其他批次不受影响）')
+          refresh(true)
+        })
+      }
+    })
+    box.querySelectorAll('[data-bclearall]').forEach(function (el) {
+      el.onclick = function () {
+        api('/api/tasks/clear', { scope: 'batches' }).then(function (r) {
+          if (!r || !r.ok) { toast('清空失败', true); return }
+          batchUi.expanded = {}
+          toast('已清空所有已结束批次（单条队列保留）')
+          refresh(true)
+        })
+      }
     })
   }
 
@@ -2197,7 +2385,16 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     })
   }
 
-  $('mbDetail').onclick = function () { switchPane('single'); if (state.missionDone) openPdfModal({}) }
+  /** 切到任务中心后，如果有正在跑的批量任务，平滑滚到下方批量区 */
+  function focusBatchArea() {
+    var hasActive = ((state.pipeline && state.pipeline.batches) || []).some(function (b) { return b.hasActive })
+    if (!hasActive) return
+    setTimeout(function () {
+      var el = $('batchCards')
+      if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
+    }, 90)
+  }
+  $('mbDetail').onclick = function () { switchPane('single'); if (state.missionDone) openPdfModal({}); focusBatchArea() }
   $('mbErr').onclick = function () {
     switchPane('single')
     batchUi.focus = 'error'
@@ -2209,7 +2406,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var paused = !!pipe.downloadPaused || !!pipe.transcribePaused
     controlBatch(paused ? 'resume' : 'pause')
   }
-  if ($('sideMiniJob')) $('sideMiniJob').onclick = function () { switchPane('single') }
+  if ($('sideMiniJob')) $('sideMiniJob').onclick = function () { switchPane('single'); focusBatchArea() }
 
   $('qFilter').onclick = function (e) {
     var b = e.target.closest ? e.target.closest('button[data-f]') : null
@@ -2219,7 +2416,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     for (var i = 0; i < bs.length; i++) bs[i].classList.toggle('on', bs[i] === b)
     renderQueue()
   }
-  $('qSearch').oninput = function () { state.qSearch = this.value; renderQueue() }
+  $('qSearch').oninput = function () { state.qSearch = this.value; syncQClearBtn(); renderQueue() }
+  if ($('qClear')) $('qClear').onclick = function () { setQSearch(''); renderQueue(); $('qSearch').focus() }
   $('btnRetryAll').onclick = function () {
     api('/api/tasks/retry-all', { scope: 'single' }).then(function (r) {
       toast(r && r.count ? ('已重新排队 ' + r.count + ' 条') : '没有需要重试的任务')
@@ -4536,6 +4734,17 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // 启动初始化
+  // v1.2.4：搜索框必须从空开始。浏览器偶尔会把保存目录等字段自动填进搜索框，
+  // 导致「队列里有任务却显示队列是空的」——这里先清空，再在稍后做两次兜底检查。
+  state.qFilter = 'all'
+  setQSearch('')
+  ;[150, 600].forEach(function (ms) {
+    setTimeout(function () {
+      var el = $('qSearch')
+      if (!el) return
+      if (document.activeElement !== el && state.qSearch === '' && el.value) el.value = ''
+    }, ms)
+  })
   refresh(true).then(function () { applyHashOnInit() })
   refreshLoginPill()
   refreshNetPill()
