@@ -1,5 +1,13 @@
 # 更新日志
 
+## 1.2.2
+
+### 抓取修复：彻底解决抖音作者主页批量解析「随机丢页、抓不全」
+
+- **修复 CDP 响应抢跑丢页 Bug**：`listAuthor` 与抖音图文解析由 `Network.responseReceived`（响应头刚到达、JSON 正文尚未传完）改为监听 `Network.loadingFinished` 后再调用 `Network.getResponseBody`，并增加 1 次短间隔重试；彻底解决翻页时因 `No data found for resource with given identifier` 静默吞错导致整页 16~18 条作品凭空丢失的问题。
+- **在途请求保护与尾部冲刷**：翻页循环追踪所有在途分页/资料请求，存在在途请求时不计入空闲轮次、不提前终止，循环结束后额外等待收尾冲刷，防止最后几页漏抓。
+- **扩大 CDP 响应缓存上限**：启用 `Network.enable` 时调大 `maxTotalBufferSize`（100MB）与 `maxResourceBufferSize`（20MB），避免解析几百上千条作品的大博主时响应体被浏览器提前回收。
+
 ## 1.2.1
 
 ### 体验修复：彻底优化「选择目录 / 改位置 / 打开目录」手感
