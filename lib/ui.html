@@ -55,6 +55,7 @@ h1,h2,h3,p{margin:0}
 .sb-brand .name{font-size:14px;font-weight:750;letter-spacing:-.01em;color:var(--ink);line-height:1.15}
 .sb-brand .ver{font-family:var(--mono);font-size:10px;color:var(--ink3);margin-top:1px}
 .sb-sec{font-size:10.5px;letter-spacing:.08em;color:var(--ink3);padding:10px 10px 5px;font-weight:600;text-transform:uppercase}
+.sb-sec.secondary{margin-top:8px;padding-top:11px;border-top:1px solid var(--line-soft)}
 #tabs{display:flex;flex-direction:column;gap:2px}
 #tabs button,.sb-btn{display:flex;align-items:center;gap:9px;width:100%;text-align:left;border:0;background:none;
   color:var(--ink2);font-size:13px;padding:8px 10px;border-radius:9px;font-weight:500;transition:background .12s,color .12s}
@@ -577,6 +578,91 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .qrow.flash{animation:qflash 1.6s ease-in-out 1;border-color:var(--accent)}
 @media (max-width:760px){.bc-sum{flex-wrap:wrap}.bs-acts{width:100%;justify-content:flex-end}}
 
+/* ── v1.3 追更横幅 / 三态模式 / 全文检索 / 书架 / 脱敏 / 分页 ── */
+.subs-banner{display:flex;align-items:center;gap:12px;padding:10px 14px;margin-bottom:14px;border-radius:11px;
+  background:linear-gradient(90deg,var(--accent-soft),var(--card) 68%);border:1px solid var(--accent-bd)}
+.subs-banner .sb-ic{width:30px;height:30px;border-radius:8px;background:var(--accent);color:#fff;display:grid;place-items:center;font-size:14px;flex:0 0 30px}
+.subs-banner .sb-txt{font-size:13px;color:var(--ink);min-width:0}
+.subs-banner .sb-txt b{font-weight:800;color:var(--accent)}
+.subs-banner .sb-sub{font-size:11.5px;color:var(--ink2);margin-top:1px}
+.mode-strip{margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--card2);border:1px solid var(--line-soft)}
+.mode-strip-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;font-size:11.5px;gap:8px}
+.mode-strip-top .mlab{font-weight:700;color:var(--ink2)}
+.mode-strip-top .mhint{color:var(--green);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mode-pills{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mode-pill{border:1px solid var(--line);background:var(--card);color:var(--ink2);border-radius:8px;padding:6px 5px;
+  font-size:12px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px;
+  white-space:nowrap;transition:.14s;min-width:0}
+.mode-pill:hover{border-color:var(--accent-bd);color:var(--ink)}
+.mode-pill.on{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+.search-combo{display:flex;align-items:center;flex:1;min-width:190px;max-width:270px;border:1px solid var(--line);
+  background:var(--card2);border-radius:9px;padding:2px 3px 2px 9px;gap:6px}
+.search-combo.active{border-color:var(--accent);background:var(--card);box-shadow:0 0 0 3px var(--accent-soft)}
+.search-combo input{flex:1;min-width:0;border:0;background:transparent;height:30px;font-size:13px;color:var(--ink);outline:none}
+.ft-toggle{border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:700;
+  padding:4px 9px;border-radius:7px;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.ft-toggle.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ft-summary{display:flex;align-items:center;gap:12px;padding:12px 16px;margin-bottom:14px;border-radius:11px;
+  background:var(--accent-soft);border:1px solid var(--accent-bd);flex-wrap:wrap}
+.ft-summary .fts-main{font-size:13.5px;font-weight:700;color:var(--ink)}
+.ft-summary .fts-main b{color:var(--accent)}
+.ft-summary .fts-sub{font-size:12px;color:var(--ink2);margin-top:2px}
+.ft-list{display:flex;flex-direction:column;gap:10px}
+.ft-card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 16px;display:flex;gap:12px;align-items:flex-start;transition:.14s}
+.ft-card.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.ft-ck{width:18px;height:18px;margin-top:2px;accent-color:var(--accent);cursor:pointer;flex:0 0 18px}
+.ft-body{flex:1;min-width:0}
+.ft-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ft-title{font-size:14px;font-weight:800;color:var(--ink)}
+.ft-snippet{margin-top:8px;padding:9px 12px;border-radius:8px;background:var(--card2);border-left:3px solid var(--accent);
+  font-size:12.5px;line-height:1.68;color:var(--ink2)}
+.ft-snippet mark{background:#fde68a;color:#0f172a;font-weight:700;padding:0 3px;border-radius:3px}
+[data-theme="dark"] .ft-snippet mark{background:rgba(245,158,11,.35);color:#fef3c7}
+.ft-foot{display:flex;align-items:center;gap:10px;margin-top:9px;font-size:11.5px;color:var(--ink3);flex-wrap:wrap}
+.books-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:10px;flex-wrap:wrap}
+.books-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
+@media (max-width:1240px){.books-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:820px){.books-grid{grid-template-columns:minmax(0,1fr)}}
+.book-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;gap:14px;transition:.15s}
+.book-card:hover{border-color:var(--accent-bd);transform:translateY(-1px)}
+.book-cover{width:82px;height:116px;flex:0 0 82px;border-radius:7px;position:relative;overflow:hidden;border:1px solid var(--line);
+  background:#fff;box-shadow:2px 3px 10px rgba(15,23,42,.12);display:flex;flex-direction:column;padding:8px 7px}
+.book-cover::before{content:'';position:absolute;left:0;top:0;bottom:0;width:4px;background:rgba(0,0,0,.14)}
+.book-cover .bc-bar{height:9px;border-radius:3px;margin-bottom:6px}
+.book-cover.orange .bc-bar{background:linear-gradient(135deg,#f2560d,#fb923c)}
+.book-cover.academic .bc-bar{background:linear-gradient(135deg,#0f172a,#334155)}
+.book-cover.forest .bc-bar{background:linear-gradient(135deg,#047857,#34d399)}
+.book-cover .bc-k{font-size:7px;font-weight:800;letter-spacing:.08em;color:#94a3b8;text-transform:uppercase}
+.book-cover .bc-t{font-size:10px;font-weight:900;color:#0f172a;line-height:1.25;margin-top:4px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.book-cover .bc-p{margin-top:auto;font-size:9px;font-family:var(--mono);font-weight:700;color:#475569;display:flex;justify-content:space-between;align-items:center}
+.book-info{flex:1;min-width:0;display:flex;flex-direction:column}
+.book-title{font-size:13.5px;font-weight:800;color:var(--ink);line-height:1.35;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.book-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:6px}
+.book-meta{font-size:11.5px;color:var(--ink3);margin-top:6px;line-height:1.5}
+.book-acts{display:flex;gap:6px;margin-top:auto;padding-top:10px;flex-wrap:wrap}
+.anon-card{display:flex;align-items:center;gap:12px;padding:11px 13px;border-radius:10px;border:1.5px solid var(--green-bd);background:var(--green-soft);margin-bottom:14px}
+.anon-card .ac-ic{width:32px;height:32px;border-radius:8px;background:var(--green);color:#fff;display:grid;place-items:center;font-size:15px;flex:0 0 32px}
+.anon-card .ac-t{font-size:13px;font-weight:800;color:var(--ink)}
+.anon-card .ac-s{font-size:11.5px;color:var(--ink2);margin-top:1px}
+.anon-card .sw{flex:0 0 auto}
+.anon-pill{display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:700;color:#15803d;background:#f0fdf4;border:1px solid #bbf7d0;padding:3px 9px;border-radius:999px;margin:6px 0 10px}
+.lib-pager{display:flex;align-items:center;justify-content:center;gap:8px;padding:14px 0 4px;font-size:12px;color:var(--ink2);flex-wrap:wrap}
+.sub-hero{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:15px 17px;margin-bottom:14px;border-radius:12px;
+  background:linear-gradient(120deg,var(--accent-soft),var(--card) 58%);border:1px solid var(--accent-bd);flex-wrap:wrap}
+.sub-hero h3{font-size:15px;font-weight:800}
+.sub-hero p{font-size:12px;color:var(--ink2);margin-top:3px}
+.sub-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-bottom:16px}
+@media (max-width:1000px){.sub-cards{grid-template-columns:minmax(0,1fr)}}
+.sub-card{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:13px 15px;display:flex;align-items:center;gap:12px}
+.sub-av{width:40px;height:40px;border-radius:50%;background:linear-gradient(135deg,#f2560d,#fb923c);color:#fff;font-weight:800;font-size:15px;display:grid;place-items:center;flex:0 0 40px}
+.fresh-bar{display:flex;align-items:center;gap:10px;padding:12px 16px;margin-bottom:12px;flex-wrap:wrap}
+.fresh-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+@media (max-width:1000px){.fresh-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:700px){.fresh-grid{grid-template-columns:minmax(0,1fr)}}
+.fcard{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:6px}
+.fcard .ft{font-size:13px;font-weight:700;line-height:1.4}
+.fcard .fm{font-size:11.5px;color:var(--ink3);display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+
 .pane{display:none}
 .pane.on{display:block}
 
@@ -609,7 +695,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         <div class="ver" id="sbVer">v0.7.0</div>
       </div>
     </div>
-    <div class="sb-sec">工作台</div>
+    <div class="sb-sec">核心工作流</div>
     <nav id="tabs" role="tablist" aria-label="功能导航">
       <button data-t="single" class="on" role="tab" aria-selected="true" title="任务中心">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></svg>
@@ -620,22 +706,24 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.6-3.8 4.4-5.5 8-5.5s6.4 1.7 8 5.5"/></svg>
         <span>作者主页</span>
       </button>
-      <button data-t="gallery" role="tab" aria-selected="false" title="图文图集">
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>
-        <span>图文</span>
-      </button>
       <button data-t="library" role="tab" aria-selected="false" title="素材库">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
         <span>素材库</span>
         <span class="nav-badge" id="nbLib" style="display:none">0</span>
       </button>
+      <div class="sb-sec secondary">专项工具</div>
+      <button data-t="gallery" role="tab" aria-selected="false" title="图文图集">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="1.5"/><path d="m21 16-5-5-6 6-2-2-5 5"/></svg>
+        <span>图文</span>
+      </button>
       <button data-t="shop" role="tab" aria-selected="false" title="网购采集">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 7h12l-1 13H7L6 7Z"/><path d="M9 7V5a3 3 0 0 1 6 0v2"/></svg>
         <span>网购</span>
       </button>
-      <button data-t="subs" role="tab" aria-selected="false" title="博主订阅">
+      <button data-t="subs" role="tab" aria-selected="false" title="博主订阅追更">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 11a9 9 0 0 1 9 9"/><path d="M4 4a16 16 0 0 1 16 16"/><circle cx="5" cy="19" r="1.5" fill="currentColor"/></svg>
-        <span>订阅</span>
+        <span>订阅追更</span>
+        <span class="nav-badge hot" id="nbSubs" style="display:none">0</span>
       </button>
     </nav>
     <div class="side-mini-job" id="sideMiniJob" style="display:none" title="点击进入任务中心">
@@ -707,6 +795,18 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <div class="dep-banner" id="depBanner"></div>
       <!-- ==================== 1. 下载台 ==================== -->
       <section class="pane on" id="pane-single">
+        <!-- v1.3 追更新动态轻横幅：只有 freshCount>0 才显示，平时零占位 -->
+        <div class="subs-banner" id="subsBanner" style="display:none">
+          <div class="sb-ic">📡</div>
+          <div class="sb-txt">
+            <div id="subsBannerMain">追更新动态：关注的 <b>0</b> 位博主发现 <b>0</b> 条新作品</div>
+            <div class="sb-sub" id="subsBannerSub"></div>
+          </div>
+          <span class="sp"></span>
+          <button class="btn mini pri" id="subsBannerGo">⚡ 一键仅提文案</button>
+          <button class="btn mini" id="subsBannerDetail">查看追更明细 →</button>
+          <button class="btn mini flat" id="subsBannerClose" title="本次会话不再提示">✕</button>
+        </div>
         <div class="split">
           <!-- 左栏：万能输入 + 预览 -->
           <div>
@@ -736,6 +836,18 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
               <div class="smart-route" id="smartRoute">
                 <span class="msg" id="smartMsg"></span>
                 <button class="btn mini soft" id="smartGo" style="display:none">前往处理 →</button>
+              </div>
+
+              <div class="mode-strip">
+                <div class="mode-strip-top">
+                  <span class="mlab">处理模式</span>
+                  <span class="mhint" id="singleModeHint">仅保存无水印原视频</span>
+                </div>
+                <div class="mode-pills" id="singleModeSeg">
+                  <button class="mode-pill on" data-v="video">🎬 仅原片</button>
+                  <button class="mode-pill" data-v="video_transcribe">📝 原片+文案</button>
+                  <button class="mode-pill" data-v="transcript_only">⚡ 仅留文案</button>
+                </div>
               </div>
 
               <div class="intake-acts">
@@ -844,7 +956,11 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <section class="pane" id="pane-library">
         <div class="pane-wrap">
           <div class="card toolbar">
-            <input class="inp" id="libSearch" placeholder="搜标题、博主、分类…" style="max-width:175px">
+            <div class="search-combo" id="libSearchCombo">
+              <span style="font-size:12px;color:var(--ink3)">🔍</span>
+              <input id="libSearch" name="ed_lib_search" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="搜标题、博主、分类，或开启右侧「搜正文」">
+              <button class="ft-toggle" id="libFulltextBtn" title="开启后检索文稿正文，支持多关键词">✦ 搜正文</button>
+            </div>
             <div class="seg" id="libSpecial">
               <button data-s="all" class="on">全部</button>
               <button data-s="transcript">有文稿</button>
@@ -856,13 +972,14 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
               <button data-v="grid" class="on">网格</button>
               <button data-v="list">列表</button>
               <button data-v="author">👤 按博主</button>
+              <button data-v="books">📚 知识手册</button>
             </div>
             <span class="sp"></span>
             <button class="btn mini" id="libBackfill" title="为已有本地视频生成永久缩略图，避免封面过期">补封面</button>
             <button class="btn mini" id="libExportCsv">CSV</button>
             <button class="btn mini" id="libExportMd">MD</button>
             <button class="btn mini soft" id="libTranscribeAll">🎙️ 补转未转写</button>
-            <button class="btn pri mini" id="libPdfAll">📚 知识 PDF / 导出</button>
+            <button class="btn pri mini" id="libPdfAll">📚 知识 PDF</button>
           </div>
 
           <div class="chips" id="libCats"></div>
@@ -884,6 +1001,14 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           </div>
           <div id="libContainer"></div>
           <div id="libAuthors"></div>
+          <div id="libBooks"></div>
+          <div class="lib-pager" id="libPager" style="display:none">
+            <button class="btn mini" id="libPrev">← 上一页</button>
+            <span id="libPageText">第 1 / 1 页 · 共 0 条</span>
+            <button class="btn mini" id="libNext">下一页 →</button>
+            <button class="btn mini soft" id="libMore">显示更多</button>
+          </div>
+          <div id="libFtWrap"></div>
         </div>
       </section>
 
@@ -922,25 +1047,38 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         </div>
       </section>
 
-      <!-- ==================== 6. 订阅 ==================== -->
+      <!-- ==================== 6. 订阅追更 ==================== -->
       <section class="pane" id="pane-subs">
         <div class="pane-wrap">
-          <div class="card pane-bar">
-            <div class="fld">
-              <div class="lab">博主订阅 · 跟踪抖音博主更新，一键批量入队</div>
-              <input class="inp" id="subInp" placeholder="粘贴抖音博主主页链接，或整段分享文案">
+          <div class="sub-hero">
+            <div style="min-width:0">
+              <h3>📡 增量追更雷达 · 默认「仅留文案」省 90% 硬盘</h3>
+              <p>发现的新作品会自动持久化保存，刷新不丢；提完文案后点「本周追更出周报 PDF」一键汇总最近 7 天干货</p>
             </div>
-            <div class="acts">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <input class="inp" id="subInp" name="ed_sub_url" autocomplete="off" spellcheck="false" data-lpignore="true" placeholder="粘贴抖音博主主页链接添加订阅…" style="width:270px">
+              <button class="btn pri" id="subAdd">＋ 添加订阅</button>
+              <button class="btn" id="subCheckAll">检查全部</button>
+              <button class="btn pri" id="subWeekly" title="汇总最近 7 天订阅博主已提文稿">📰 本周追更出周报 PDF</button>
               <button class="btn" id="subLogin">登录抖音</button>
-              <button class="btn" id="subAdd">添加订阅</button>
-              <button class="btn pri" id="subCheckAll">检查全部</button>
             </div>
           </div>
           <div class="loginbar" id="subLoginBar">
             <span id="subLoginText">检查登录状态…</span>
           </div>
-          <div id="subList"></div>
-          <div id="subFresh"></div>
+          <div class="sub-cards" id="subList"></div>
+          <div class="card fresh-bar" id="subFreshBar" style="display:none">
+            <b id="subFreshTitle" style="font-size:13.5px">待处理增量作品（0 条）</b>
+            <div class="seg" id="subModeSeg">
+              <button data-v="video">🎬 仅原片</button>
+              <button data-v="video_transcribe">🎬+📝 原片+转文案</button>
+              <button data-v="transcript_only" class="on">⚡ 仅留文案</button>
+            </div>
+            <span style="font-size:11.5px;color:var(--green);font-weight:600">入队后自动汇入顶部实时进度条</span>
+            <span class="sp"></span>
+            <button class="btn pri" id="subDlAll">⚡ 全部仅提文案入队 (0 条)</button>
+          </div>
+          <div class="fresh-grid" id="subFresh"></div>
         </div>
       </section>
     </div>
@@ -1183,6 +1321,15 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
   <div class="pm-grid">
     <div class="pm-left">
+      <!-- v1.3 二创脱敏模式（三种 Tab 共享） -->
+      <div class="anon-card" id="pmAnonCard" style="border-color:var(--line);background:var(--card2)">
+        <div class="ac-ic" id="pmAnonIc" style="background:var(--ink3)">🛡</div>
+        <div style="flex:1;min-width:0">
+          <div class="ac-t" id="pmAnonTitle">二创脱敏模式（未开启）</div>
+          <div class="ac-s" id="pmAnonSub">开启后隐藏封面原博主名、跳过原视频链接附录，AI 改写自动剔除账号引流信息</div>
+        </div>
+        <button class="sw" id="pmAnon" role="switch" aria-checked="false" title="开启二创脱敏"><i></i></button>
+      </div>
       <!-- AI 模式 -->
       <div id="pmPaneAi">
         <div class="pm-status" id="pmLlmStatus">检查模型状态…</div>
@@ -1251,6 +1398,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         <div class="pdf-inner">
           <div class="pdf-kicker">EVERYTHING DOWN · KNOWLEDGE HANDBOOK</div>
           <div class="pdf-title" id="pmPvTitle">知识手册</div>
+          <div class="anon-pill" id="pmPvAnon" style="display:none">🛡 已开启脱敏 · 不含原博主名与原链接</div>
           <div class="pdf-meta"><span id="pmPvMeta">— 篇 · — 字</span><span class="mono" id="pmPvDate"></span></div>
           <div class="pdf-toc">
             <div class="pdf-toc-h">📑 核心目录</div>
@@ -1263,7 +1411,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
           <div class="pdf-quote" id="pmPvQuote">「真正的壁垒不是免费退换货，而是分配机制。」</div>
           <ul class="pdf-bullets"><li><b>选品减法</b>：SKU 精简 40%</li><li><b>定价锚点</b>：高透明毛利换复购</li></ul>
         </div>
-        <div class="pdf-foot"><span>Everything Down v1.0 · Local PDF Engine</span><span class="mono">01 / 12</span></div>
+        <div class="pdf-foot"><span id="pmPvFoot">Everything Down · Knowledge Handbook</span><span class="mono">01 / 12</span></div>
       </div>
     </div>
   </div>
@@ -1317,7 +1465,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     setupState: null,
     depBusy: '',
     depDismissed: false,
-    depDoneAt: 0
+    depDoneAt: 0,
+    // v1.3：追更摘要 / 轻横幅
+    subsSummary: null,
+    subsBannerHidden: false
   }
   var PANE_TITLES = {
     single: '任务中心',
@@ -1465,6 +1616,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var h = '#' + (HASH_OF[name] || 'tasks')
     if (name === 'library') {
       if (state.libView === 'author') h += '/authors'
+      else if (state.libView === 'books') h += '/books'
       else if (state.libView === 'list') h += '/list'
     }
     return h
@@ -1514,7 +1666,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var h = parseHash()
     state.pane = h.pane
     var want = (h.pane === 'library' && h.sub === 'authors') ? 'author'
-      : ((h.pane === 'library' && h.sub === 'list') ? 'list' : 'grid')
+      : ((h.pane === 'library' && h.sub === 'books') ? 'books'
+        : ((h.pane === 'library' && h.sub === 'list') ? 'list' : 'grid'))
     if (h.pane === 'library') {
       state.libView = want
       if (typeof libState !== 'undefined') libState.view = want
@@ -1666,7 +1819,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         $('btnMainGo').textContent = '解析预览'
         $('btnPreviewGo').textContent = '直接下载'
       } else {
-        $('btnMainGo').textContent = '立即下载'
+        var m = currentSingleMode()
+        $('btnMainGo').textContent = m === 'transcript_only' ? '⚡ 立即提取文案'
+          : (m === 'video_transcribe' ? '立即下载并转文案' : '立即下载')
         $('btnPreviewGo').textContent = '先预览'
       }
     }
@@ -1742,6 +1897,37 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }
   }
 
+  // ==================== v1.3 单条三态处理模式 ====================
+  var SINGLE_MODE_HINTS = {
+    video: { t: '仅保存无水印原视频', c: 'var(--ink3)' },
+    video_transcribe: { t: '保留原片并自动语音转文字', c: 'var(--ink3)' },
+    transcript_only: { t: '✓ 转完自动删原片 · 省 90% 硬盘', c: 'var(--green)' }
+  }
+  function currentSingleMode() {
+    var on = $('singleModeSeg') && $('singleModeSeg').querySelector('.mode-pill.on')
+    return on ? on.getAttribute('data-v') : ((state.settings && state.settings.singleMode) || 'video')
+  }
+  function setSingleMode(m, persist) {
+    var mode = ['video', 'video_transcribe', 'transcript_only'].indexOf(m) >= 0 ? m : 'video'
+    var box = $('singleModeSeg')
+    if (box) box.querySelectorAll('.mode-pill').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === mode) })
+    var hint = SINGLE_MODE_HINTS[mode]
+    if ($('singleModeHint')) {
+      $('singleModeHint').textContent = hint.t
+      $('singleModeHint').style.color = hint.c
+    }
+    if (state.settings) state.settings.singleMode = mode
+    syncInputButtons()
+    if (persist) api('/api/settings', { singleMode: mode }).catch(function () {})
+  }
+  if ($('singleModeSeg')) {
+    $('singleModeSeg').onclick = function (e) {
+      var b = e.target.closest ? e.target.closest('.mode-pill') : null
+      if (!b) return
+      setSingleMode(b.getAttribute('data-v'), true)
+    }
+  }
+
   function doDirectEnqueue() {
     var v = $('inp').value.trim()
     if (!v) { toast('先粘贴链接'); return }
@@ -1749,7 +1935,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var plat = $('platSel').value || 'auto'
     $('btnMainGo').disabled = true
     if (n > 1) {
-      api('/api/batch', { text: v, platform: plat, skipDup: true }).then(function (r) {
+      api('/api/batch', { text: v, platform: plat, skipDup: true, mode: currentSingleMode() }).then(function (r) {
         if (r && r.ok) {
           var msg = '已加入队列 ' + r.count + ' 条'
           if (r.dup) msg += '（自动跳过重复 ' + r.dup + ' 条）'
@@ -1763,7 +1949,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         .then(function () { $('btnMainGo').disabled = false })
       return
     }
-    api('/api/download', { url: v, platform: plat }).then(function (r) {
+    api('/api/download', { url: v, platform: plat, mode: currentSingleMode() }).then(function (r) {
       if (r && r.ok) {
         toast('已加入下载队列，后台正在解析下载')
         $('inp').value = ''
@@ -1853,7 +2039,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     if (ok) {
       $('btnDl').onclick = function () {
         var fn = $('customFn') ? $('customFn').value.trim() : ''
-        api('/api/download', { url: p.url, parsed: p, platform: p.platform, filename: fn }).then(function (r) {
+        api('/api/download', { url: p.url, parsed: p, platform: p.platform, filename: fn, mode: currentSingleMode() }).then(function (r) {
           if (r && r.ok) {
             toast('已加入下载队列')
             $('inp').value = ''
@@ -2023,7 +2209,46 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       return true
     })
     renderQueueInto('queue', singleFiltered, 'single', singleAll.length)
+    renderSubsBanner()
   }
+
+  /** v1.3 追更新动态轻横幅 + 侧边栏未读角标（freshCount=0 时完全隐藏） */
+  function renderSubsBanner() {
+    var s = state.subsSummary || { totalSubs: 0, freshCount: 0, authorsWithFresh: [], lastCheckAt: 0 }
+    var n = Number(s.freshCount) || 0
+    var badge = $('nbSubs')
+    if (badge) {
+      if (n) { badge.style.display = ''; badge.textContent = n }
+      else badge.style.display = 'none'
+    }
+    var box = $('subsBanner')
+    if (!box) return
+    if (!n || state.subsBannerHidden) { box.style.display = 'none'; return }
+    box.style.display = ''
+    var authors = s.authorsWithFresh || []
+    if ($('subsBannerMain')) {
+      $('subsBannerMain').innerHTML = '追更新动态：关注的 <b>' + authors.length + ' 位博主</b> 发现 <b>' + n + ' 条新作品</b>'
+    }
+    if ($('subsBannerSub')) {
+      var names = authors.map(function (x) { return x.name + '（' + x.count + ' 条）' }).join(' · ')
+      $('subsBannerSub').textContent = names + (s.lastCheckAt ? (' · ' + fmtAgo(s.lastCheckAt) + '检查') : '')
+    }
+    if ($('subsBannerGo')) $('subsBannerGo').textContent = '⚡ 一键仅提文案 (' + n + ' 条)'
+  }
+
+  if ($('subsBannerGo')) {
+    $('subsBannerGo').onclick = function () {
+      this.disabled = true
+      api('/api/subs/download', { allPending: true, mode: 'transcript_only' }).then(function (r) {
+        if (r && r.ok) toast((r.queued ? ('已入队 ' + r.queued + ' 条（追更批次）') : '这些作品已经在队列里了') + (r.dup ? ('，跳过重复 ' + r.dup + ' 条') : ''))
+        else toast((r && r.message) || '入队失败', true)
+        refresh(true)
+      }).catch(function () { toast('入队失败', true) })
+        .then(function () { $('subsBannerGo').disabled = false })
+    }
+  }
+  if ($('subsBannerDetail')) $('subsBannerDetail').onclick = function () { switchPane('subs') }
+  if ($('subsBannerClose')) $('subsBannerClose').onclick = function () { state.subsBannerHidden = true; renderSubsBanner() }
 
   // ==================== 队列筛选复位 / 搜索框防自动填充 ====================
   function syncQClearBtn() {
@@ -2557,9 +2782,36 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       + '<div class="ac">粉丝 ' + fmtCount(a.follower) + ' · 主页总数 ' + (a.awemeCount || j.total) + ' · 本次抓到 ' + j.total + ' 条'
       +   ' · 已入库 ' + done + ' · 已有文稿 ' + ready + ' 条' + (chars ? ('（约 ' + fmtCount(chars) + ' 字）') : '') + '</div></div>'
       + '<span class="sp"></span>'
+      + '<button class="btn" id="auSubBtn" data-url="' + esc(j.url || (auState.job && auState.job.url) || '') + '">＋ 加入追更订阅</button>'
       + '<button class="btn ' + (ready ? 'ok' : '') + '" id="auPdfBtn"' + (ready ? '' : ' disabled') + '>'
       +   (ready ? ('✨ 用已就绪 ' + ready + ' 条生成 PDF') : '📚 生成知识 PDF / 导出') + '</button>'
       + '</div>'
+    if ($('auSubBtn')) {
+      var subBtn = $('auSubBtn')
+      var subUrl = subBtn.getAttribute('data-url')
+      if (subUrl) {
+        api('/api/subs').then(function (sr) {
+          var hit = sr && sr.ok && (sr.subs || []).some(function (s) { return s.url === subUrl })
+          if (hit) { subBtn.textContent = '✓ 已在追更'; subBtn.disabled = true }
+        }).catch(function () {})
+      }
+      subBtn.onclick = function () {
+        var u = this.getAttribute('data-url')
+        if (!u) { toast('先解析作者主页，拿到主页链接才能订阅'); return }
+        var b = this
+        b.disabled = true
+        api('/api/subs/add', { url: u }).then(function (r) {
+          if (r && r.ok) {
+            toast('已加入追更订阅，可在「订阅追更」页查看')
+            b.textContent = '✓ 已在追更'
+            loadSubs(); refresh(true)
+          } else {
+            toast((r && r.message) || '订阅失败', true)
+            b.disabled = false
+          }
+        }).catch(function () { b.disabled = false })
+      }
+    }
     if ($('auPdfBtn')) {
       $('auPdfBtn').onclick = function () {
         var author = (auState.job && auState.job.author && auState.job.author.nickname) || ''
@@ -2882,7 +3134,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // ==================== 素材库 ====================
-  var libState = { items: [], q: '', filter: '', special: 'all', view: 'grid', sel: {}, authorFilter: '', authors: [] }
+  var libState = { items: [], q: '', filter: '', special: 'all', view: 'grid', sel: {}, authorFilter: '', authors: [], page: 1, pageSize: 48, ft: false, ftSel: {}, ftResult: null, ftLoading: false, books: [] }
   function libCats() { return (state.settings && state.settings.libCats) || [] }
 
   function loadLibrary() {
@@ -2945,6 +3197,21 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     $('libSelCnt').textContent = n
   }
 
+  /** 单卡勾选：只动这张卡的 DOM，不触发 renderLibrary 全量重绘 */
+  function toggleLibSel(id, on) {
+    if (on) libState.sel[id] = 1
+    else delete libState.sel[id]
+    var key = String(id)
+    document.querySelectorAll('#libContainer [data-id="' + key + '"]').forEach(function (el) {
+      el.classList.toggle('sel', !!on)
+    })
+    var ck = document.querySelector('#libContainer [data-ck="' + key + '"]')
+    if (ck) ck.textContent = on ? '✓' : ''
+    var pick = document.querySelector('#libContainer .lpick[data-id="' + key + '"]')
+    if (pick) pick.checked = !!on
+    syncLibBatchBar()
+  }
+
   function libThumbHtml(it) {
     if (it.hasThumb) return '<img loading="lazy" src="/api/thumb?id=' + encodeURIComponent(it.id) + '">'
     if (it.thumbnail && it.platform) return '<img loading="lazy" src="' + mediaProxy(it.thumbnail, it.platform) + '" onerror="this.parentNode.innerHTML=\'<div class=nothumb>无封面 · 可点补全封面</div>\'">'
@@ -2953,21 +3220,53 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
   function renderLibrary() {
     renderLibCats()
+    if ($('libCats')) $('libCats').style.display = libState.view === 'books' ? 'none' : ''
     if (libState.view === 'author') {
       $('libContainer').innerHTML = ''
+      $('libBooks').innerHTML = ''
+      $('libFtWrap').innerHTML = ''
+      $('libPager').style.display = 'none'
       $('libCount').textContent = '按博主聚合 · ' + libState.items.length + ' 条素材'
       syncLibBatchBar()
       renderAuthors()
       return
     }
+    if (libState.view === 'books') {
+      $('libContainer').innerHTML = ''
+      $('libAuthors').innerHTML = ''
+      $('libFtWrap').innerHTML = ''
+      $('libPager').style.display = 'none'
+      $('libCount').textContent = '知识手册书架'
+      syncLibBatchBar()
+      renderBooks()
+      return
+    }
+    $('libBooks').innerHTML = ''
     $('libAuthors').innerHTML = ''
+    // 全文检索模式：结果接管主区域
+    if (libState.ft && libState.q.trim()) { renderFulltext(); return }
+    $('libFtWrap').innerHTML = ''
     var list = getFilteredLibrary()
-    $('libCount').textContent = list.length
-      ? ('显示 ' + list.length + ' 条素材' + (list.length !== libState.items.length ? ('（共 ' + libState.items.length + ' 条）') : ''))
+    var total = list.length
+    var pageSize = Number(libState.pageSize) || 48
+    var pages = Math.max(1, Math.ceil(total / pageSize))
+    if (libState.page > pages) libState.page = pages
+    var page = Math.min(Math.max(1, Number(libState.page) || 1), pages)
+    libState.page = page
+    var paged = list.slice((page - 1) * pageSize, page * pageSize)
+    $('libCount').textContent = total
+      ? ('显示 ' + paged.length + ' 条素材（第 ' + page + '/' + pages + ' 页 · 共 ' + total + ' 条）')
       : '没有匹配的素材'
+    var pager = $('libPager')
+    if (pager) {
+      pager.style.display = total > pageSize ? 'flex' : 'none'
+      if ($('libPageText')) $('libPageText').textContent = '第 ' + page + ' / ' + pages + ' 页 · 共 ' + total + ' 条'
+      if ($('libPrev')) $('libPrev').disabled = page <= 1
+      if ($('libNext')) $('libNext').disabled = page >= pages
+    }
     syncLibBatchBar()
     var box = $('libContainer')
-    if (!list.length) {
+    if (!total) {
       box.innerHTML = '<div class="empty"><b>还没有匹配的素材</b>下载完成的视频会自动归档到这里，支持分类、转写文稿和一键导出清单</div>'
       return
     }
@@ -2980,7 +3279,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
     if (libState.view === 'list') {
       var lh = '<div class="liblist">'
-      list.forEach(function (it) {
+      paged.forEach(function (it) {
         var sel = !!libState.sel[it.id]
         lh += '<div class="librow' + (sel ? ' sel' : '') + '" data-id="' + esc(it.id) + '">'
           + '<input type="checkbox" class="lpick" data-id="' + esc(it.id) + '"' + (sel ? ' checked' : '') + '>'
@@ -3010,7 +3309,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       box.innerHTML = lh
     } else {
       var gh = '<div class="libgrid">'
-      list.forEach(function (it) {
+      paged.forEach(function (it) {
         var sel = !!libState.sel[it.id]
         gh += '<div class="libcell' + (sel ? ' sel' : '') + '" data-id="' + esc(it.id) + '">'
           + '<div class="lthumb" data-play="' + esc(it.file) + '">'
@@ -3043,19 +3342,17 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }
 
     // 绑定事件
+    // 勾选：只局部更新当前卡片与批量条，绝不重绘整页（587 条时重绘会明显卡）
     box.querySelectorAll('[data-ck]').forEach(function (el) {
       el.onclick = function (e) {
         e.stopPropagation()
         var id = this.getAttribute('data-ck')
-        if (libState.sel[id]) delete libState.sel[id]; else libState.sel[id] = 1
-        renderLibrary()
+        toggleLibSel(id, !libState.sel[id])
       }
     })
     box.querySelectorAll('.lpick').forEach(function (el) {
       el.onchange = function () {
-        var id = this.getAttribute('data-id')
-        if (this.checked) libState.sel[id] = 1; else delete libState.sel[id]
-        syncLibBatchBar()
+        toggleLibSel(this.getAttribute('data-id'), this.checked)
       }
     })
     box.querySelectorAll('[data-play]').forEach(function (el) {
@@ -3114,7 +3411,210 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     })
   }
 
-  /** v1.0 按博主聚合视图 */
+  function fmtDateShort(ts) {
+    if (!ts) return ''
+    var d = new Date(Number(ts))
+    return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)
+  }
+  function fmtClockOf(ts) {
+    if (!ts) return ''
+    var d = new Date(Number(ts))
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2)
+  }
+
+  // ==================== v1.3 文稿全文检索 ====================
+  function ftHighlight(text, terms) {
+    var t = String(text || '')
+    var list = (terms || []).filter(Boolean).map(function (x) { return String(x).replace(/[.*+?^${}()|[\]\\]/g, '\\$&') })
+    if (!list.length) return esc(t)
+    var re = new RegExp('(' + list.join('|') + ')', 'gi')
+    var out = '', last = 0, m
+    while ((m = re.exec(t)) !== null) {
+      out += esc(t.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>'
+      last = m.index + m[0].length
+      if (!m[0].length) re.lastIndex++
+    }
+    return out + esc(t.slice(last))
+  }
+
+  function openDocWithSearch(id, q) {
+    openDoc(id)
+    var tries = 0
+    var timer = setInterval(function () {
+      tries++
+      var s = $('docSearch')
+      var body = $('docBody')
+      if (s && body && $('docDrawer') && $('docDrawer').classList.contains('on') && String(body.textContent || '').length > 20) {
+        clearInterval(timer)
+        s.value = q || ''
+        s.dispatchEvent(new Event('input', { bubbles: true }))
+      }
+      if (tries > 40) clearInterval(timer)
+    }, 150)
+  }
+
+  function renderFtResults(r, q) {
+    var box = $('libFtWrap')
+    if (!box) return
+    var terms = (r.terms && r.terms.length) ? r.terms : [q]
+    var items = r.items || []
+    var h = '<div class="ft-summary"><div><div class="fts-main">全文检索命中：在 <b>' + r.authorCount + ' 位博主</b> 的 <b>' + r.total + ' 条文稿</b> 中找到「<b>' + esc(q) + '</b>」（共 ' + r.totalHits + ' 处）</div>'
+      + '<div class="fts-sub">点「打开文稿定位 →」会直接跳到右侧文稿抽屉并高亮关键词；也可以把所有命中合并成跨博主专题知识手册</div></div><span class="sp"></span>'
+      + '<button class="btn pri" id="ftPdfAll">✨ 合并这 ' + items.length + ' 条生成专题 PDF</button></div>'
+    h += '<div class="ft-list">'
+    items.forEach(function (it) {
+      var on = !!libState.ftSel[it.id]
+      h += '<div class="ft-card' + (on ? ' sel' : '') + '" data-ftid="' + esc(it.id) + '">'
+        + '<input type="checkbox" class="ft-ck" data-ftck="' + esc(it.id) + '"' + (on ? ' checked' : '') + '>'
+        + '<div class="ft-body"><div class="ft-head"><span class="ft-title">' + esc(it.title) + '</span>'
+        + '<span class="tag acc">命中 ' + it.matchCount + ' 处</span>'
+        + (it.authorName ? '<span class="tag">' + esc(it.authorName) + '</span>' : '')
+        + '<span class="tag ok">' + (it.transcriptOnly ? '⚡ 仅文案 · ' : '') + it.transcriptChars + ' 字</span>'
+        + '</div>'
+        + '<div class="ft-snippet">' + ftHighlight(it.snippet, terms) + '</div>'
+        + '<div class="ft-foot"><span>' + esc(platLabel(it.platform))
+        + (it.duration ? (' · ' + fmtTime(it.duration)) : '')
+        + (it.finishedAt ? (' · ' + fmtDateShort(it.finishedAt)) : '')
+        + '</span><span class="sp"></span><button class="btn mini soft" data-ftopen="' + esc(it.id) + '">打开文稿定位 →</button></div></div></div>'
+    })
+    h += '</div>'
+    if (!items.length) h = '<div class="empty"><b>没有命中</b>换个关键词试试，或关掉「搜正文」只搜标题与博主</div>'
+    box.innerHTML = h
+    box.querySelectorAll('[data-ftck]').forEach(function (el) {
+      el.onchange = function () {
+        var id = this.getAttribute('data-ftck')
+        if (this.checked) libState.ftSel[id] = 1
+        else delete libState.ftSel[id]
+        var card = this.closest ? this.closest('.ft-card') : null
+        if (card) card.classList.toggle('sel', this.checked)
+      }
+    })
+    box.querySelectorAll('[data-ftopen]').forEach(function (el) {
+      el.onclick = function () { openDocWithSearch(this.getAttribute('data-ftopen'), q) }
+    })
+    if ($('ftPdfAll')) {
+      $('ftPdfAll').onclick = function () {
+        var ids = Object.keys(libState.ftSel)
+        if (!ids.length) ids = items.map(function (x) { return x.id })
+        openPdfModal({ ids: ids, sourceKind: 'search' })
+      }
+    }
+  }
+
+  function renderFulltext() {
+    var q = libState.q.trim()
+    var box = $('libFtWrap')
+    $('libContainer').innerHTML = ''
+    $('libAuthors').innerHTML = ''
+    $('libBooks').innerHTML = ''
+    $('libPager').style.display = 'none'
+    $('libCount').textContent = ''
+    syncLibBatchBar()
+    if (!q) { box.innerHTML = ''; return }
+    libState.ftToken = (libState.ftToken || 0) + 1
+    var token = libState.ftToken
+    box.innerHTML = '<div class="empty">正在检索文稿…</div>'
+    var url = '/api/library/search?q=' + encodeURIComponent(q) + '&limit=200' +
+      (libState.authorFilter ? ('&author=' + encodeURIComponent(libState.authorFilter)) : '')
+    api(url).then(function (r) {
+      if (token !== libState.ftToken) return
+      if (!r || !r.ok) { box.innerHTML = '<div class="empty">' + esc((r && r.message) || '检索失败') + '</div>'; return }
+      libState.ftResult = r
+      libState.ftSel = {}
+      ;(r.items || []).forEach(function (x) { libState.ftSel[x.id] = 1 })
+      renderFtResults(r, q)
+    }).catch(function () {
+      if (token === libState.ftToken) box.innerHTML = '<div class="empty">检索失败，请重试</div>'
+    })
+  }
+
+  // ==================== v1.3 知识手册书架 ====================
+  function renderBooks() {
+    var box = $('libBooks')
+    if (!box) return
+    box.innerHTML = '<div class="empty">正在读取知识手册书架…</div>'
+    api('/api/books').then(function (r) {
+      if (!r || !r.ok) { box.innerHTML = '<div class="empty">书架读取失败</div>'; return }
+      libState.books = r.books || []
+      var h = '<div class="books-head"><span style="font-size:12.5px;color:var(--ink2)">本地知识手册书架 · 自动扫描 <span class="mono">' + esc(r.dir || '') + '</span></span>'
+        + '<span style="font-size:12px;color:var(--ink3)">按生成时间倒序 · ' + libState.books.length + ' 本</span></div>'
+      if (!libState.books.length) {
+        box.innerHTML = h + '<div class="empty"><b>书架还是空的</b>在「按博主」或全文检索命中后生成知识 PDF，会自动收进书架</div>'
+        return
+      }
+      h += '<div class="books-grid">'
+      libState.books.forEach(function (b) {
+        var theme = ['orange', 'academic', 'forest'].indexOf(b.theme) >= 0 ? b.theme : 'orange'
+        var themeName = ({ orange: '暖橙商务风', academic: '极简学术白', forest: '墨绿笔记风' })[theme]
+        var kicker = b.sourceKind === 'weekly' ? 'WEEKLY' : (b.sourceKind === 'search' ? 'RESEARCH' : 'HANDBOOK')
+        h += '<div class="book-card" data-book="' + esc(b.path) + '">'
+          + '<div class="book-cover ' + theme + '"><div class="bc-bar"></div><div class="bc-k">' + kicker + '</div>'
+          +   '<div class="bc-t">' + esc(b.title) + '</div>'
+          +   '<div class="bc-p"><span>' + (b.pages ? b.pages + ' 页' : 'PDF') + '</span><span>' + (b.anonymized ? '🛡' : '📖') + '</span></div></div>'
+          + '<div class="book-info"><div class="book-title">' + esc(b.title) + '</div><div class="book-tags">'
+          +   (b.anonymized ? '<span class="tag ok">🛡 已脱敏</span>' : '')
+          +   '<span class="tag' + (theme === 'orange' ? ' acc' : '') + '">' + themeName + '</span>'
+          +   (b.sourceKind === 'weekly' ? '<span class="tag blue">📡 追更周报</span>' : '')
+          + '</div>'
+          + '<div class="book-meta">' + (b.count ? b.count + ' 篇 · ' : '') + (b.totalChars ? fmtCount(b.totalChars) + ' 字 · ' : '') + hsize(b.bytes)
+          +   '<br>' + fmtDateShort(b.createdAt) + ' ' + fmtClockOf(b.createdAt) + '</div>'
+          + '<div class="book-acts">'
+          +   '<button class="btn mini pri" data-bkopen="' + esc(b.path) + '">打开 PDF</button>'
+          +   '<button class="btn mini" data-bkfolder="' + esc(b.path) + '">目录</button>'
+          +   (b.mdPath ? '<button class="btn mini" data-bkmd="' + esc(b.mdPath) + '">MD</button>' : '')
+          +   '<button class="btn mini flat" data-bkcopy="' + esc(b.path) + '">复制路径</button>'
+          +   '<button class="btn mini flat" data-bkremove="' + esc(b.path) + '">移除</button>'
+          + '</div></div></div>'
+      })
+      h += '</div>'
+      box.innerHTML = h
+      box.querySelectorAll('[data-bkopen]').forEach(function (el) {
+        el.onclick = function () {
+          api('/api/open-file', { path: this.getAttribute('data-bkopen'), mode: 'file' }).then(function (x) { if (x && x.message) toast(x.message, !x.ok) })
+        }
+      })
+      box.querySelectorAll('[data-bkfolder]').forEach(function (el) {
+        el.onclick = function () {
+          api('/api/open-file', { path: this.getAttribute('data-bkfolder'), mode: 'folder' }).then(function (x) { if (x && x.message) toast(x.message, !x.ok) })
+        }
+      })
+      box.querySelectorAll('[data-bkmd]').forEach(function (el) {
+        el.onclick = function () {
+          api('/api/open-file', { path: this.getAttribute('data-bkmd'), mode: 'file' }).then(function (x) { if (x && x.message) toast(x.message, !x.ok) })
+        }
+      })
+      box.querySelectorAll('[data-bkcopy]').forEach(function (el) {
+        el.onclick = function () {
+          var p = this.getAttribute('data-bkcopy')
+          try { navigator.clipboard.writeText(p); toast('路径已复制') } catch (e) { toast(p) }
+        }
+      })
+      box.querySelectorAll('[data-bkremove]').forEach(function (el) {
+        el.onclick = function () {
+          var p = this.getAttribute('data-bkremove')
+          showModal({
+            title: '从书架移除',
+            html: '<div style="font-size:13px;line-height:1.7">只从书架记录里移除，还是连本地 PDF 文件一起删掉？<br><span class="mono" style="font-size:11.5px;color:var(--ink3);word-break:break-all">' + esc(p) + '</span></div>',
+            buttons: [
+              { label: '取消' },
+              { label: '只移出书架', onClick: function () { removeBook(p, false) } },
+              { label: '连文件一起删', cls: 'pri', onClick: function () { removeBook(p, true) } }
+            ]
+          })
+        }
+      })
+    }).catch(function () { box.innerHTML = '<div class="empty">书架读取失败，请稍后重试</div>' })
+  }
+
+  function removeBook(path, deleteFile) {
+    api('/api/books/remove', { path: path, deleteFile: !!deleteFile }).then(function (r) {
+      if (!r || !r.ok) { toast((r && r.message) || '移除失败', true); return }
+      toast(deleteFile ? '已删除该 PDF 并移出书架' : '已移出书架（文件保留）')
+      renderBooks()
+    })
+  }
+
+
   function renderAuthors(silent) {
     var box = $('libAuthors')
     if (!box) return
@@ -3246,11 +3746,39 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     renderAuthors(true)
   }
 
-  $('libSearch').oninput = function () { libState.q = this.value; renderLibrary() }
+  var libSearchTimer = null
+  $('libSearch').oninput = function () {
+    libState.q = this.value
+    libState.page = 1
+    if (!libState.ft) { renderLibrary(); return }
+    clearTimeout(libSearchTimer)
+    libSearchTimer = setTimeout(function () { renderLibrary() }, 260)
+  }
+  $('libSearch').addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return
+    e.preventDefault()
+    clearTimeout(libSearchTimer)
+    libState.q = this.value
+    libState.page = 1
+    renderLibrary()
+  })
+  $('libFulltextBtn').onclick = function () {
+    libState.ft = !libState.ft
+    this.classList.toggle('on', libState.ft)
+    this.title = libState.ft ? '正在检索文稿正文（点击关闭）' : '开启后检索文稿正文，支持多关键词'
+    var combo = $('libSearchCombo')
+    if (combo) combo.classList.toggle('active', libState.ft)
+    libState.page = 1
+    renderLibrary()
+  }
+  $('libPrev').onclick = function () { if (libState.page > 1) { libState.page--; renderLibrary() } }
+  $('libNext').onclick = function () { libState.page++; renderLibrary() }
+  $('libMore').onclick = function () { libState.pageSize = (Number(libState.pageSize) || 48) + 48; renderLibrary() }
   $('libSpecial').onclick = function (e) {
     var b = e.target.closest ? e.target.closest('button[data-s]') : null
     if (!b) return
     libState.special = b.getAttribute('data-s')
+    libState.page = 1
     $('libSpecial').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b) })
     renderLibrary()
   }
@@ -3258,7 +3786,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var b = e.target.closest ? e.target.closest('button[data-v]') : null
     if (!b) return
     libState.view = b.getAttribute('data-v')
-    state.libView = libState.view === 'author' ? 'author' : (libState.view === 'list' ? 'list' : 'grid')
+    state.libView = libState.view
+    libState.page = 1
     $('libView').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b) })
     renderLibrary()
     syncHash()
@@ -3294,6 +3823,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       return
     }
     libState.filter = f
+    libState.page = 1
     renderLibrary()
   }
   $('libSelAll').onclick = function () { getFilteredLibrary().forEach(function (x) { libState.sel[x.id] = 1 }); renderLibrary() }
@@ -3524,114 +4054,169 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     if ($('shopSelCnt')) $('shopSelCnt').textContent = n
   }
 
-  // ==================== 博主订阅 ====================
-  var subState = { subs: [], fresh: {}, checking: false }
+  // ==================== 博主订阅追更（v1.3） ====================
+  var subState = { subs: [], checking: false, mode: 'transcript_only' }
   $('subLogin').onclick = triggerDouyinLogin
-  function loadSubs() {
-    api('/api/subs').then(function (r) { if (r && r.ok) { subState.subs = r.subs || []; renderSubs() } })
+
+  function subFreshAll() {
+    var out = []
+    ;(subState.subs || []).forEach(function (s) {
+      ;(s.pendingFresh || []).forEach(function (f) {
+        out.push({ id: f.id, play: f.play, title: f.title, duration: f.duration, cover: f.cover, subId: s.id, authorName: s.name || '' })
+      })
+    })
+    return out
   }
+
+  function loadSubs() {
+    api('/api/subs').then(function (r) {
+      if (r && r.ok) { subState.subs = r.subs || []; renderSubs() }
+    })
+  }
+
+  function subModeLabel() {
+    return ({ video: '仅原片', video_transcribe: '原片+转文案', transcript_only: '仅留文案' })[subState.mode] || '仅留文案'
+  }
+
   function renderSubs() {
     var box = $('subList')
+    if (!box) return
     if (!subState.subs.length) {
-      box.innerHTML = '<div class="empty"><b>还没有订阅博主</b>粘贴抖音博主主页链接点「添加订阅」，随时一键查更新</div>'
-      return
+      box.innerHTML = '<div class="empty" style="grid-column:1/-1"><b>还没有订阅博主</b>粘贴抖音博主主页链接点「＋ 添加订阅」，新作品会自动持久化保存</div>'
+    } else {
+      var h = ''
+      subState.subs.forEach(function (s) {
+        var n = (s.pendingFresh || []).length
+        h += '<div class="sub-card">'
+          + '<div class="sub-av">' + esc(String(s.name || '?').slice(0, 1)) + '</div>'
+          + '<div style="flex:1;min-width:0"><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">'
+          +   '<b style="font-size:14px">' + esc(s.name || '未命名博主') + '</b>'
+          +   (n ? '<span class="tag acc">' + n + ' 条新作品</span>' : '')
+          +   (s.loggedIn === false ? '<span class="tag">未登录态</span>' : '')
+          + '</div><div style="font-size:11.5px;color:var(--ink3);margin-top:3px">抖音 · '
+          +   (s.lastCheck ? ('上次检查 ' + fmtAgo(s.lastCheck)) : '未检查')
+          +   (s.total ? (' · 主页 ' + s.total + ' 条') : '') + '</div></div>'
+          + '<button class="btn mini soft" data-subact="fresh" data-id="' + esc(s.id) + '">⚡ 仅提文案</button>'
+          + '<button class="btn mini" data-subact="check" data-id="' + esc(s.id) + '">查更新</button>'
+          + '<button class="btn mini flat" data-subact="del" data-id="' + esc(s.id) + '">取消订阅</button>'
+          + '</div>'
+      })
+      box.innerHTML = h
     }
-    var h = ''
-    subState.subs.forEach(function (s) {
-      var n = (subState.fresh[s.id] || []).length
-      h += '<div class="card subcell">'
-        + (s.avatar ? '<img class="av" src="' + mediaProxy(s.avatar, 'douyin') + '" onerror="this.style.display=\'none\'">' : '<div class="av"></div>')
-        + '<div class="info"><div class="nm">' + esc(s.name || '未命名博主')
-        +   (s.loggedIn === false ? '<span class="tag">未登录态</span>' : '')
-        +   (n ? '<span class="tag run">' + n + ' 条新作品</span>' : '')
-        + '</div><div class="mt">抖音 · ' + (s.lastCheck ? ('上次检查 ' + fmtAgo(s.lastCheck)) : '未检查') + (s.total ? (' · 主页 ' + s.total + ' 条') : '') + '</div></div>'
-        + '<button class="btn mini" data-subact="check" data-id="' + esc(s.id) + '">检查更新</button>'
-        + '<button class="btn mini flat" data-subact="del" data-id="' + esc(s.id) + '">取消订阅</button>'
-        + '</div>'
-    })
-    box.innerHTML = h
+    if ($('subModeSeg')) {
+      $('subModeSeg').querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute('data-v') === subState.mode) })
+    }
+    renderFresh()
     box.querySelectorAll('button[data-subact]').forEach(function (b) {
       b.onclick = function () {
         var act = this.getAttribute('data-subact'), id = this.getAttribute('data-id')
         if (act === 'check') { checkSub(id); return }
+        if (act === 'fresh') {
+          var s = subState.subs.filter(function (x) { return x.id === id })[0]
+          if (!s || !(s.pendingFresh || []).length) { toast('这位博主暂无待处理新作品'); return }
+          api('/api/subs/download', { subId: id, mode: subState.mode }).then(function (r) {
+            if (r && r.ok) {
+              toast(r.queued ? ('已入队 ' + r.queued + ' 条（' + subModeLabel() + '）') : '这些作品已经在队列里了')
+              loadSubs(); refresh(true); switchPane('single')
+            } else toast((r && r.message) || '入队失败', true)
+          })
+          return
+        }
         showModal({
           title: '取消订阅',
-          text: '取消订阅后不会删除已下载的文件。',
+          text: '取消订阅后不会删除已下载的文件和已有文稿。',
           buttons: [
             { label: '保留' },
             { label: '取消订阅', cls: 'danger', onClick: function () {
-              api('/api/subs/remove', { id: id }).then(function () { delete subState.fresh[id]; loadSubs(); renderFresh() })
+              api('/api/subs/remove', { id: id }).then(function () { loadSubs(); refresh(true) })
             } }
           ]
         })
       }
     })
   }
+
   function checkSub(id) {
     var s = subState.subs.filter(function (x) { return x.id === id })[0]
     toast('正在检查 ' + ((s && s.name) || '博主') + ' 更新…')
     api('/api/subs/check', { id: id }).then(function (r) {
       if (!r || !r.ok || !r.result || !r.result.ok) { toast((r && ((r.result && r.result.error) || r.message)) || '检查失败', true); return }
-      subState.fresh[id] = r.result.fresh || []
-      toast(subState.fresh[id].length ? ('发现 ' + subState.fresh[id].length + ' 条新作品') : '暂无新作品')
-      loadSubs(); renderFresh()
+      var added = (r.result.added || []).length
+      toast(added ? ('发现 ' + added + ' 条新作品，已持久化') : '暂无新作品')
+      loadSubs(); refresh(true)
     })
+  }
+
+  function renderFresh() {
+    var all = subFreshAll()
+    var bar = $('subFreshBar')
+    if (bar) bar.style.display = all.length ? 'flex' : 'none'
+    if ($('subFreshTitle')) $('subFreshTitle').textContent = '待处理增量作品（' + all.length + ' 条）'
+    if ($('subDlAll')) $('subDlAll').textContent = (subState.mode === 'transcript_only' ? '⚡ 全部仅提文案入队' : ('⚡ 全部' + subModeLabel() + '入队')) + ' (' + all.length + ' 条)'
+    var box = $('subFresh')
+    if (!box) return
+    if (!all.length) { box.innerHTML = ''; return }
+    var h = ''
+    all.forEach(function (v) {
+      h += '<div class="fcard"><div class="fm">'
+        + '<span class="tag">' + esc(v.authorName || '订阅博主') + '</span>'
+        + (v.duration ? '<span>' + fmtTime(v.duration) + '</span>' : '')
+        + (v.play ? '<span class="tag ok">可直链</span>' : '<span class="tag">图文/无直链</span>')
+        + '</div><div class="ft">' + esc(v.title || '未命名') + '</div></div>'
+    })
+    box.innerHTML = h
+  }
+
+  if ($('subModeSeg')) {
+    $('subModeSeg').onclick = function (e) {
+      var b = e.target.closest ? e.target.closest('button[data-v]') : null
+      if (!b) return
+      subState.mode = b.getAttribute('data-v')
+      $('subModeSeg').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b) })
+      renderFresh()
+    }
+  }
+  if ($('subDlAll')) {
+    $('subDlAll').onclick = function () {
+      var all = subFreshAll().filter(function (v) { return v.play })
+      if (!all.length) { toast('没有可下载的视频直链'); return }
+      this.disabled = true
+      api('/api/subs/download', { allPending: true, mode: subState.mode }).then(function (r) {
+        if (r && r.ok) {
+          toast('已加入队列 ' + r.queued + ' 条（' + subModeLabel() + '）' + (r.dup ? ('，跳过重复 ' + r.dup + ' 条') : ''))
+          loadSubs(); refresh(true); switchPane('single')
+        } else toast((r && r.message) || '入队失败', true)
+      }).then(function () { if ($('subDlAll')) $('subDlAll').disabled = false })
+    }
+  }
+  if ($('subWeekly')) {
+    $('subWeekly').onclick = function () {
+      api('/api/subs/weekly?days=7').then(function (r) {
+        if (!r || !r.ok) { toast('读取周报范围失败', true); return }
+        if (!r.count) { toast('最近 7 天订阅博主还没有已提文稿，先给新作品提文案吧'); return }
+        openPdfModal({ ids: r.ids, title: r.suggestedTitle, sourceKind: 'weekly' })
+      })
+    }
   }
   $('subAdd').onclick = function () {
     var v = $('subInp').value.trim()
     if (!v) { toast('先粘贴抖音博主主页链接'); return }
     $('subAdd').disabled = true; $('subAdd').textContent = '添加中…'
     api('/api/subs/add', { url: v }).then(function (r) {
-      if (r && r.ok) { toast('订阅成功' + (r.sub.name ? ('：' + r.sub.name) : '')); $('subInp').value = ''; loadSubs() }
+      if (r && r.ok) { toast('订阅成功' + (r.sub.name ? ('：' + r.sub.name) : '')); $('subInp').value = ''; loadSubs(); refresh(true) }
       else toast((r && r.message) || '添加失败', true)
-    }).then(function () { $('subAdd').disabled = false; $('subAdd').textContent = '添加订阅' })
+    }).then(function () { $('subAdd').disabled = false; $('subAdd').textContent = '＋ 添加订阅' })
   }
   $('subCheckAll').onclick = function () {
     if (subState.checking) return
-    var ids = subState.subs.map(function (s) { return s.id })
-    if (!ids.length) { toast('还没有订阅'); return }
-    subState.checking = true; $('subCheckAll').disabled = true
-    var i = 0
-    var step = function () {
-      if (i >= ids.length) {
-        subState.checking = false; $('subCheckAll').disabled = false; $('subCheckAll').textContent = '检查全部'
-        renderFresh(); toast('全部订阅检查完毕'); return
-      }
-      var id = ids[i++]
-      $('subCheckAll').textContent = '检查中 (' + i + '/' + ids.length + ')'
-      api('/api/subs/check', { id: id }).then(function (r) {
-        if (r && r.ok && r.result && r.result.ok) subState.fresh[id] = r.result.fresh || []
-        loadSubs()
-      }).then(step, step)
-    }
-    step()
-  }
-  function renderFresh() {
-    var all = []
-    Object.keys(subState.fresh).forEach(function (k) { all = all.concat(subState.fresh[k] || []) })
-    if (!all.length) { $('subFresh').innerHTML = ''; return }
-    var h = '<div class="card toolbar" style="margin-top:14px"><b>发现 ' + all.length + ' 条新作品</b><span class="sp"></span><button class="btn pri" id="subDlAll" style="padding:6px 14px">全部加入下载队列</button></div><div class="libgrid">'
-    all.forEach(function (v) {
-      h += '<div class="libcell"><div class="lthumb">'
-        + (v.cover ? '<img loading="lazy" src="' + mediaProxy(v.cover, 'douyin') + '" onerror="this.style.display=\'none\'">' : '<div class="nothumb">抖音</div>')
-        + (v.duration ? '<span class="ldur">' + fmtTime(v.duration) + '</span>' : '') + '</div>'
-        + '<div class="lbody"><div class="ltitle">' + esc(v.title || '未命名') + '</div>'
-        + '<div class="lmeta">抖音 · ' + (v.play ? '可下载' : '图文/无直链') + '</div></div></div>'
-    })
-    h += '</div>'
-    $('subFresh').innerHTML = h
-    $('subDlAll').onclick = function () {
-      var items = all.filter(function (v) { return v.play }).map(function (v) {
-        return { id: v.id, play: v.play, title: v.title, duration: v.duration, cover: v.cover }
-      })
-      if (!items.length) { toast('没有可下载的视频直链'); return }
-      api('/api/subs/download', { items: items }).then(function (r) {
-        if (r && r.ok) {
-          toast('已加入队列 ' + r.queued + ' 条' + (r.dup ? ('，跳过重复 ' + r.dup + ' 条') : ''))
-          subState.fresh = {}; renderFresh(); refresh(true)
-        }
-      })
-    }
+    if (!subState.subs.length) { toast('还没有订阅'); return }
+    subState.checking = true; $('subCheckAll').disabled = true; $('subCheckAll').textContent = '检查中…'
+    api('/api/subs/check-all', {}).then(function (r) {
+      if (r && r.ok) toast(r.totalFresh ? ('检查完成，发现 ' + r.totalFresh + ' 条新作品') : '检查完成，暂无新作品')
+      else toast('检查失败', true)
+      loadSubs(); refresh(true)
+    }).catch(function () { toast('检查失败', true) })
+      .then(function () { subState.checking = false; $('subCheckAll').disabled = false; $('subCheckAll').textContent = '检查全部' })
   }
 
   // ==================== 文稿抽屉 ====================
@@ -3822,6 +4407,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     setSeg('tProvider', tr.provider || 'local')
     syncTrFields()
     syncOpenWith()
+    // v1.3：单条三态模式跟着设置走
+    if ($('singleModeSeg')) setSingleMode(s.singleMode || 'video', false)
     syncInputButtons()
     // v1.0：AI 提炼模型 + PDF / 批量策略
     var llm = s.llm || {}
@@ -4185,6 +4772,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       state.pipeline = r.pipeline || {}
       state.librarySummary = r.librarySummary || null
       state.transcribeByAuthor = r.transcribeByAuthor || {}
+      state.subsSummary = r.subsSummary || null
       // 顶栏与侧边栏统一走素材库口径
       var ls = state.librarySummary || { count: 0, totalBytes: 0 }
       $('statCount').textContent = ls.count || 0
@@ -4466,7 +5054,39 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // ==================== v1.0 知识 PDF 弹窗 ====================
-  var pdfState = { mode: 'ai', theme: 'orange', rawTheme: 'orange', tpl: 'handbook', fmt: 'md', scope: {}, busy: false }
+  var pdfState = { mode: 'ai', theme: 'orange', rawTheme: 'orange', tpl: 'handbook', fmt: 'md', scope: {}, busy: false, anon: false }
+
+  /** 脱敏开关的界面同步：卡片、预览、附录勾选、按钮文案 */
+  function syncPdfAnonUi() {
+    var on = !!pdfState.anon
+    var sw = $('pmAnon')
+    if (sw) { sw.classList.toggle('on', on); sw.setAttribute('aria-checked', on ? 'true' : 'false') }
+    var card = $('pmAnonCard')
+    if (card) {
+      card.style.borderColor = on ? 'var(--green-bd)' : 'var(--line)'
+      card.style.background = on ? 'var(--green-soft)' : 'var(--card2)'
+    }
+    if ($('pmAnonIc')) $('pmAnonIc').style.background = on ? 'var(--green)' : 'var(--ink3)'
+    if ($('pmAnonTitle')) $('pmAnonTitle').textContent = on ? '二创脱敏模式（已开启）' : '二创脱敏模式（未开启）'
+    if ($('pmAnonSub')) {
+      $('pmAnonSub').textContent = on
+        ? '隐藏封面原博主名、跳过原视频链接附录，AI 改写时自动剔除账号引流信息，可直接二次创作'
+        : '开启后隐藏封面原博主名、跳过原视频链接附录，AI 改写自动剔除账号引流信息'
+    }
+    if ($('pmRawIdx')) {
+      $('pmRawIdx').disabled = on
+      if (on) $('pmRawIdx').checked = false
+    }
+    if ($('pmPvAnon')) $('pmPvAnon').style.display = on ? '' : 'none'
+    if ($('pmPvFoot')) $('pmPvFoot').textContent = on ? '纯净无水印页脚' : 'Everything Down · Knowledge Handbook'
+    var go = $('pmGo')
+    if (go && !pdfState.busy) {
+      go.textContent = pdfState.mode === 'ai'
+        ? (on ? '✨ 生成脱敏知识 PDF' : '✨ AI 提炼并生成知识 PDF')
+        : (pdfState.mode === 'raw' ? (on ? '📄 生成脱敏原文 PDF' : '📄 生成原文合集 PDF') : '📦 生成语料并复制提示词')
+    }
+    updatePdfPreview()
+  }
   var PDF_THEME_PREVIEW = {
     orange: 'linear-gradient(135deg,var(--accent),#fb923c)',
     academic: 'linear-gradient(135deg,#0f172a,#1e293b)',
@@ -4485,10 +5105,13 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var titleEl = $('pmTitleInp')
     var tEl = $('pmRawTitle')
     var v = (pdfState.mode === 'raw' ? (tEl ? tEl.value : '') : (titleEl ? titleEl.value : '')).trim()
-    if (!v) v = (pdfState.scope.author ? pdfState.scope.author + ' ' : '') + '知识手册'
+    if (!v) {
+      // 脱敏模式不把博主名拼进默认标题
+      v = pdfState.anon ? '专题知识手册' : ((pdfState.scope.author ? pdfState.scope.author + ' ' : '') + '知识手册')
+    }
     if ($('pmPvTitle')) $('pmPvTitle').textContent = v
     var meta = ''
-    if (pdfState.scope.author) meta = '博主：' + pdfState.scope.author + ' · '
+    if (pdfState.scope.author && !pdfState.anon) meta = '博主：' + pdfState.scope.author + ' · '
     if (pdfState.scope.ids && pdfState.scope.ids.length) meta += pdfState.scope.ids.length + ' 条选中素材'
     else meta += '按博主/全部文稿'
     if ($('pmPvMeta')) $('pmPvMeta').textContent = meta
@@ -4509,12 +5132,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var go = $('pmGo')
     var sec = $('pmSecondary')
     if (m === 'ai') {
-      go.textContent = '✨ AI 提炼并生成知识 PDF'
+      go.textContent = pdfState.anon ? '✨ 生成脱敏知识 PDF' : '✨ AI 提炼并生成知识 PDF'
       go.style.display = ''
       sec.textContent = '先直出原文 PDF（零 Key）'
       sec.style.display = ''
     } else if (m === 'raw') {
-      go.textContent = '📄 生成原文合集 PDF'
+      go.textContent = pdfState.anon ? '📄 生成脱敏原文 PDF' : '📄 生成原文合集 PDF'
       go.style.display = ''
       sec.textContent = '先生成语料（.md）'
       sec.style.display = ''
@@ -4535,8 +5158,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     pdfSetSeg('pmTheme', 'data-th', pdfState.theme)
     pdfSetSeg('pmRawTheme', 'data-th', pdfState.rawTheme)
     if ($('pmResult')) $('pmResult').innerHTML = ''
-    if ($('pmTitleInp')) $('pmTitleInp').value = ''
-    if ($('pmRawTitle')) $('pmRawTitle').value = ''
+    if ($('pmTitleInp')) $('pmTitleInp').value = String(pdfState.scope.title || '')
+    if ($('pmRawTitle')) $('pmRawTitle').value = String(pdfState.scope.title || '')
     var sub = []
     if (pdfState.scope.author) sub.push('博主：' + pdfState.scope.author)
     if (pdfState.scope.ids && pdfState.scope.ids.length) sub.push('已选 ' + pdfState.scope.ids.length + ' 条素材')
@@ -4563,6 +5186,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if ($('pmDest')) $('pmDest').textContent = '保存至：' + dir
     }).catch(function () {})
     setPdfMode('ai')
+    pdfState.anon = false
+    syncPdfAnonUi()
     $('pdfModal').classList.add('on')
     $('pdfMask').classList.add('on')
   }
@@ -4631,7 +5256,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       var body = pdfScopeBody({
         format: pdfState.fmt,
         includeTimestamps: $('pmMdTs') ? $('pmMdTs').checked : false,
-        title: ($('pmTitleInp') && $('pmTitleInp').value.trim()) || ''
+        title: ($('pmTitleInp') && $('pmTitleInp').value.trim()) || '',
+        anonymize: !!pdfState.anon,
+        sourceKind: pdfState.scope.sourceKind || 'custom'
       })
       api('/api/corpus/build', body).then(function (r) {
         if (!r || !r.ok) { renderPdfResult('<div class="ok-card" style="background:var(--red-soft);border-color:var(--red-bd)">' + esc((r && r.message) || '生成失败') + '</div>'); return }
@@ -4646,7 +5273,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       mode: mode,
       theme: mode === 'raw' ? pdfState.rawTheme : pdfState.theme,
       title: mode === 'raw' ? ($('pmRawTitle') ? $('pmRawTitle').value.trim() : '') : ($('pmTitleInp') ? $('pmTitleInp').value.trim() : ''),
-      includeIndex: mode === 'raw' ? ($('pmRawIdx') ? $('pmRawIdx').checked : true) : true
+      includeIndex: pdfState.anon ? false : (mode === 'raw' ? ($('pmRawIdx') ? $('pmRawIdx').checked : true) : true),
+      anonymize: !!pdfState.anon,
+      sourceKind: pdfState.scope.sourceKind || 'custom'
     }
     if (mode === 'raw') {
       payload.includeToc = $('pmRawToc') ? $('pmRawToc').checked : true
@@ -4677,6 +5306,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 
   if ($('pmClose')) $('pmClose').onclick = closePdfModal
   if ($('pdfMask')) $('pdfMask').onclick = closePdfModal
+  if ($('pmAnon')) $('pmAnon').onclick = function () { pdfState.anon = !pdfState.anon; syncPdfAnonUi() }
   if ($('pmTabs')) {
     $('pmTabs').onclick = function (e) {
       var b = e.target.closest ? e.target.closest('.pmtab[data-m]') : null
