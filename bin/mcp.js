@@ -873,7 +873,8 @@ async function toolCorpus(args) {
     anonymize: args.anonymize === true,
     template: args.template || undefined,
     extraPrompt: args.extraPrompt || undefined,
-    sourceKind: args.sourceKind || undefined
+    sourceKind: args.sourceKind || undefined,
+    collectionId: args.collectionId || undefined
   }
   const r = await api('/api/corpus/build', { method: 'POST', body: body })
   if (!r.ok) return { text: r.message || '合并失败', error: true }
@@ -909,7 +910,8 @@ async function toolRenderPdf(args) {
     extraPrompt: args.extraPrompt || undefined,
     includeIndex: args.includeIndex !== false,
     anonymize: args.anonymize === true,
-    sourceKind: args.sourceKind || undefined
+    sourceKind: args.sourceKind || undefined,
+    collectionId: args.collectionId || undefined
   }
   const r = await api('/api/corpus/pdf', { method: 'POST', body: body })
   if (!r.ok) return { text: r.message || '生成 PDF 失败', error: true }
@@ -921,6 +923,74 @@ async function toolRenderPdf(args) {
       { pdfPath: r.pdfPath, mdPath: r.mdPath || '', pages: r.pages, bytes: r.bytes, title: r.title, mode: r.mode }
     ),
     data: { pdfPath: r.pdfPath, mdPath: r.mdPath || '', pages: r.pages, bytes: r.bytes, title: r.title }
+  }
+}
+
+// ------------------------------------------------------------------ 问素材库 / 精准切片（v1.4.0）
+
+async function toolAskLibrary(args) {
+  const body = {
+    question: String(args.query || args.question || ''),
+    scope: args.scope || 'all',
+    scopeValue: args.scopeValue || undefined,
+    ids: Array.isArray(args.ids) ? args.ids : undefined,
+    action: args.action || undefined,
+    topK: args.topK || undefined,
+    retrieveOnly: true
+  }
+  const r = await api('/api/library/ask', { method: 'POST', body: body })
+  if (!r.ok) return { text: r.message || '检索失败', error: true }
+  const cites = r.citations || []
+  let text = '在「' + (r.scopeLabel || '全部素材') + '」里召回 ' + cites.length + ' 段原话'
+    + '（扫了 ' + r.totalScanned + ' 段 / ' + (r.totalItems || 0) + ' 条素材，BM25 打分）'
+  if (r.hint) text += '\n' + r.hint
+  for (const c of cites) {
+    const ts = (c.startSec != null) ? (' · ' + fmtTs(c.startSec) + (c.endSec != null ? '-' + fmtTs(c.endSec) : '')) : ''
+    text += '\n\n[' + c.refIndex + '] 《' + c.title + '》· ' + (c.authorName || '未分类') + ' · ' + (c.platform || '') + ts
+      + '\n' + c.snippet
+  }
+  if (!cites.length) text = '没有召回相关原话：换个关键词，或扩大检索范围（scope=all）。'
+  else text += '\n\n—— 请只依据上面编号原话作答，每个结论标注 [编号]。'
+  return {
+    text: withJson(text, { question: r.question, scope: r.scope, totalScanned: r.totalScanned, citations: cites, agentPrompt: r.agentPrompt }),
+    data: { citations: cites, agentPrompt: r.agentPrompt, scope: r.scope }
+  }
+}
+
+function fmtTs(sec) {
+  const s = Math.max(0, Math.round(Number(sec) || 0))
+  return ('0' + Math.floor(s / 60)).slice(-2) + ':' + ('0' + (s % 60)).slice(-2)
+}
+
+async function toolClip(args) {
+  const body = {
+    id: args.id,
+    startSec: args.startSec,
+    endSec: args.endSec,
+    query: args.query || undefined,
+    padBefore: args.padBefore,
+    padAfter: args.padAfter,
+    redownloadIfMissing: args.redownloadIfMissing === true
+  }
+  const r = await api('/api/library/clip', { method: 'POST', body: body })
+  if (r && r.needRedownload) {
+    return {
+      text: '原视频已被「仅留文案」模式清理，没有原片可切。\n' + (r.message || '')
+        + (r.url ? ('\n原链接：' + r.url) : '')
+        + '\n\n确认要临时拉回再切，就带 redownloadIfMissing: true 再调一次 ed_clip。',
+      data: { needRedownload: true, url: r.url || '', id: r.id || args.id }
+    }
+  }
+  if (!r.ok) return { text: r.message || '切片失败', error: true }
+  return {
+    text: withJson(
+      '切片已导出：' + r.clipFile + '\n'
+      + '区间 ' + fmtTs(r.startSec) + ' → ' + fmtTs(r.endSec) + '（' + r.duration + ' 秒 · ' + fmtBytes(r.bytes) + '）'
+      + (r.srtFile ? ('\n同步字幕（时间戳已归零）：' + r.srtFile) : '\n这条素材没有分段时间码，只出了画面片段')
+      + (r.redownloaded ? '\n（原片是按链接临时拉回的，已自动清理临时文件）' : ''),
+      { clipFile: r.clipFile, srtFile: r.srtFile || '', startSec: r.startSec, endSec: r.endSec, duration: r.duration }
+    ),
+    data: { clipFile: r.clipFile, srtFile: r.srtFile || '', startSec: r.startSec, endSec: r.endSec, duration: r.duration }
   }
 }
 
@@ -956,7 +1026,8 @@ const TOOLS = [
         ids: { type: 'array', items: { type: 'string' }, description: '指定素材 IDs' },
         category: { type: 'string', description: '按分类筛选' },
         format: { type: 'string', enum: ['md', 'txt'], description: '默认 md' },
-        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'video_script', 'xhs_post'], description: '按哪套模板生成 Agent 整理提示词（11 套内置；也可传 custom:<id>）' },
+        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'consensus', 'video_script', 'xhs_post'], description: '按哪套模板生成 Agent 整理提示词（12 套内置；也可传 custom:<id>）' },
+        collectionId: { type: 'string', description: '按专题取素材（专题知识库 id，与 author/ids 可叠加）' },
         extraPrompt: { type: 'string', description: '额外的整理要求，会写进提示词' },
         includeTimestamps: { type: 'boolean', description: '是否带时间码（有分段时）' },
         saveToDisk: { type: 'boolean', description: '默认 true，落盘到知识手册目录/corpus' },
@@ -978,7 +1049,8 @@ const TOOLS = [
         category: { type: 'string', description: '按分类筛选' },
         title: { type: 'string', description: '手册标题' },
         theme: { type: 'string', enum: ['orange', 'academic', 'forest'], description: '排版主题，默认 orange' },
-        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'video_script', 'xhs_post'], description: '内容结构模板（11 套内置；也可传 custom:<id> 用用户自定义模板）' },
+        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'consensus', 'video_script', 'xhs_post'], description: '内容结构模板（12 套内置；也可传 custom:<id> 用用户自定义模板）' },
+        collectionId: { type: 'string', description: '按专题生成（专题知识库 id）' },
         extraPrompt: { type: 'string', description: '补充整理要求（与模板叠加）' },
         includeIndex: { type: 'boolean', description: '是否附原视频索引附录，默认 true' },
         anonymize: { type: 'boolean', description: '二创脱敏：隐藏封面博主名、跳过原视频索引附录、AI 改写剔除账号引流信息、页脚无水印（默认 false）' },
@@ -1148,6 +1220,38 @@ const TOOLS = [
     }
   },
   {
+    name: 'ed_ask_library',
+    description: '问素材库：在你的本地素材库里做 BM25 精准检索，返回带 [1]..[N] 编号的原话片段（含博主、标题、平台、时间码），让你基于真实本地素材零幻觉作答。支持限定范围（全部 / 某个专题 / 某位博主 / 指定素材）和四颗深度思考动作（提炼金句 / 犀利拷问 / 延展选题 / 找观点矛盾）。零配置即可用，不需要模型 Key。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        query: { type: 'string', description: '要问的问题或关键词（中文英文都行）' },
+        scope: { type: 'string', enum: ['all', 'collection', 'author', 'ids'], description: '检索范围，默认 all' },
+        scopeValue: { type: 'string', description: 'scope=collection 时填专题 id，scope=author 时填博主名' },
+        ids: { type: 'array', items: { type: 'string' }, description: 'scope=ids 时的素材 id 列表' },
+        action: { type: 'string', enum: ['quotes', 'challenge', 'expand', 'contradictions'], description: '深度思考动作：提炼金句 / 犀利拷问 / 延展选题 / 找观点矛盾（不写 query 时自动用对应问题）' },
+        topK: { type: 'integer', description: '召回几段原话，默认 8，上限 16' }
+      }
+    }
+  },
+  {
+    name: 'ed_clip',
+    description: '按句精准切片：从本地原视频里截出某一小段（无损无水印 MP4 + 同步字幕 .srt，时间戳自动归零），前后自动留缓冲。传秒数直接切；只传一句原文（query）会自动在文稿分段里定位这句话的起止时间。原片被「仅留文案」清理过时会返回 needRedownload 提示，确认后带 redownloadIfMissing:true 临时拉回再切。',
+    inputSchema: {
+      type: 'object',
+      properties: {
+        id: { type: 'string', description: '素材库 id' },
+        startSec: { type: 'number', description: '起始秒（可省略，改用 query）' },
+        endSec: { type: 'number', description: '结束秒' },
+        query: { type: 'string', description: '只给一句原文，自动定位它的时间码' },
+        padBefore: { type: 'number', description: '前面多留几秒，默认 2' },
+        padAfter: { type: 'number', description: '后面多留几秒，默认 3' },
+        redownloadIfMissing: { type: 'boolean', description: '原片已清理时是否临时拉回（默认 false，只给提示）' }
+      },
+      required: ['id']
+    }
+  },
+  {
     name: 'ed_settings',
     description: '查看或修改设置（保存目录、并发、打开方式、是否自动转写）。',
     inputSchema: {
@@ -1161,6 +1265,8 @@ const HANDLERS = {
   ed_collect: toolCollect,
   ed_corpus: toolCorpus,
   ed_render_pdf: toolRenderPdf,
+  ed_ask_library: toolAskLibrary,
+  ed_clip: toolClip,
   ed_shop: toolShop,
   ed_transcribe: toolTranscribe,
   ed_transcript: toolTranscript,
