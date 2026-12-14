@@ -871,6 +871,8 @@ async function toolCorpus(args) {
     includeTimestamps: args.includeTimestamps === true,
     saveToDisk: args.saveToDisk !== false,
     anonymize: args.anonymize === true,
+    template: args.template || undefined,
+    extraPrompt: args.extraPrompt || undefined,
     sourceKind: args.sourceKind || undefined
   }
   const r = await api('/api/corpus/build', { method: 'POST', body: body })
@@ -954,6 +956,8 @@ const TOOLS = [
         ids: { type: 'array', items: { type: 'string' }, description: '指定素材 IDs' },
         category: { type: 'string', description: '按分类筛选' },
         format: { type: 'string', enum: ['md', 'txt'], description: '默认 md' },
+        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'video_script', 'xhs_post'], description: '按哪套模板生成 Agent 整理提示词（11 套内置；也可传 custom:<id>）' },
+        extraPrompt: { type: 'string', description: '额外的整理要求，会写进提示词' },
         includeTimestamps: { type: 'boolean', description: '是否带时间码（有分段时）' },
         saveToDisk: { type: 'boolean', description: '默认 true，落盘到知识手册目录/corpus' },
         anonymize: { type: 'boolean', description: '二创脱敏：语料不保留原视频链接，默认标题不拼博主名（默认 false）' },
@@ -974,8 +978,8 @@ const TOOLS = [
         category: { type: 'string', description: '按分类筛选' },
         title: { type: 'string', description: '手册标题' },
         theme: { type: 'string', enum: ['orange', 'academic', 'forest'], description: '排版主题，默认 orange' },
-        template: { type: 'string', enum: ['handbook', 'brief', 'business'], description: 'mode=ai 时的提炼模板' },
-        extraPrompt: { type: 'string', description: 'mode=ai 时的补充整理要求' },
+        template: { type: 'string', enum: ['handbook', 'brief', 'business', 'mindmap', 'flashcard', 'glossary', 'sop', 'courseware', 'debate', 'video_script', 'xhs_post'], description: '内容结构模板（11 套内置；也可传 custom:<id> 用用户自定义模板）' },
+        extraPrompt: { type: 'string', description: '补充整理要求（与模板叠加）' },
         includeIndex: { type: 'boolean', description: '是否附原视频索引附录，默认 true' },
         anonymize: { type: 'boolean', description: '二创脱敏：隐藏封面博主名、跳过原视频索引附录、AI 改写剔除账号引流信息、页脚无水印（默认 false）' },
         sourceKind: { type: 'string', description: '来源标记：author / search / weekly / custom' }

@@ -449,6 +449,24 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .scard b{display:block;font-size:12.5px;color:var(--ink)}
 .scard.on b{color:var(--accent)}
 .scard small{font-size:11px;color:var(--ink3)}
+
+/* v1.3.1 11 套模板：分类胶囊 + 3 列紧凑网格（第 4 行不裁切） */
+.cat-tabs{display:flex;gap:5px;flex-wrap:wrap;margin-bottom:8px}
+.ctab{border:1px solid var(--line);background:var(--card);color:var(--ink2);font-size:11.5px;font-weight:600;padding:4px 9px;border-radius:999px;cursor:pointer;white-space:nowrap}
+.ctab.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.ctab .cnt{opacity:.78;font-family:var(--mono);font-size:10.5px;margin-left:3px}
+.tpl-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:244px;overflow:auto;padding-right:2px}
+#pmTpl .scard{display:flex;flex-direction:column;gap:2px;align-items:flex-start;text-align:left;padding:7px 9px;border-width:1px;border-radius:9px;min-width:0}
+#pmTpl .scard b{display:block;width:100%;font-size:12px;font-weight:800;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pmTpl .scard.on b{color:var(--accent)}
+#pmTpl .scard small{display:block;width:100%;font-size:10.5px;color:var(--ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pmTpl .tpl-custom{position:relative;padding-right:24px}
+#pmTpl .tpl-del{position:absolute;right:4px;top:3px;border:0;background:none;color:var(--ink3);font-size:11px;cursor:pointer;padding:1px 5px;border-radius:4px;line-height:1.4}
+#pmTpl .tpl-del:hover{color:var(--red);background:var(--red-soft)}
+#pmTpl .tpl-empty{grid-column:1/-1;padding:18px 10px;text-align:center;color:var(--ink3);font-size:11.5px;line-height:1.7;border:1.5px dashed var(--line);border-radius:9px}
+.row-inline{display:flex;gap:8px;align-items:center}
+.row-inline #pmExtra{flex:1;min-width:0}
+@media (max-width:1100px){.tpl-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .pm-seg{display:flex;gap:6px;flex-wrap:wrap}
 .pm-seg button{flex:1;min-width:90px;padding:7px 8px;border-radius:9px;border:1.5px solid var(--line);background:var(--card);color:var(--ink2);font-size:12px;font-weight:600}
 .pm-seg button.on{border-color:var(--accent);background:var(--accent-soft);color:var(--accent)}
@@ -475,6 +493,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .pm-dest{font-size:12px;color:var(--ink2)}
 .pm-result{padding:0 22px}
 .pm-result .ok-card{margin:0 0 16px;padding:12px 14px;border-radius:11px;background:var(--green-soft);border:1px solid var(--green-bd);color:var(--ink);font-size:12.5px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.pm-result .ok-card.stale{opacity:.62}
+.pm-result .ok-card .stale-tag{background:var(--amber-soft);border:1px solid var(--amber-bd);color:var(--amber);border-radius:999px;padding:2px 9px;font-size:11px;font-weight:700;white-space:nowrap}
 
 /* ==================== v1.1 批量任务与实时进度 ==================== */
 .mission-bar{flex:0 0 auto;display:flex;align-items:center;gap:14px;padding:9px 20px;border-bottom:1px solid var(--accent-bd);
@@ -1330,17 +1350,23 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         </div>
         <button class="sw" id="pmAnon" role="switch" aria-checked="false" title="开启二创脱敏"><i></i></button>
       </div>
+      <!-- v1.3.1 模板选择：AI 提炼与喂给 Agent 共用（原文合集 Tab 隐藏） -->
+      <div class="pm-box" id="pmTplBox">
+        <div class="pm-lbl"><span>内容结构模板（11 套内置 · 支持自定义）</span><span id="pmTplCur" style="color:var(--accent)">当前：📚 深度知识手册</span></div>
+        <div class="cat-tabs" id="pmTplCat"></div>
+        <div class="tpl-grid" id="pmTpl"></div>
+      </div>
+      <!-- 补充整理指令：AI 与 Agent 共用 -->
+      <div class="pm-box" id="pmExtraBox">
+        <div class="pm-lbl"><span>补充整理指令（可选）</span><span style="font-weight:500;color:var(--ink3)">写顺手的指令可一键存为个人模板</span></div>
+        <div class="row-inline">
+          <input class="inp" id="pmExtra" placeholder="例如：重点总结定价策略，去掉寒暄和引流话术">
+          <button class="btn soft" id="pmSaveTpl">＋ 存为模板</button>
+        </div>
+      </div>
       <!-- AI 模式 -->
       <div id="pmPaneAi">
         <div class="pm-status" id="pmLlmStatus">检查模型状态…</div>
-        <div class="pm-box">
-          <div class="pm-lbl"><span>知识提炼模板</span><span class="callout-tag">可自定义要求</span></div>
-          <div class="pm-style" id="pmTpl">
-            <button class="scard on" data-t="handbook"><b>📚 深度知识手册</b><small>框架 + 案例 + 清单</small></button>
-            <button class="scard" data-t="brief"><b>⚡ 一页速览</b><small>核心结论 + 金句</small></button>
-            <button class="scard" data-t="business"><b>🧭 商业拆解</b><small>底层逻辑 + 避坑</small></button>
-          </div>
-        </div>
         <div class="pm-box">
           <div class="pm-lbl"><span>PDF 标题 &amp; 排版主题</span></div>
           <input class="inp" id="pmTitleInp" placeholder="手册标题（留空自动取博主名）" style="margin-bottom:9px;font-weight:700">
@@ -1349,10 +1375,6 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
             <button data-th="academic">极简学术白</button>
             <button data-th="forest">墨绿笔记风</button>
           </div>
-        </div>
-        <div class="pm-box">
-          <div class="pm-lbl"><span>补充整理指令（可选）</span></div>
-          <input class="inp" id="pmExtra" placeholder="例如：重点总结定价策略，去掉寒暄和引流话术">
         </div>
         <div class="pm-tip">🤖 <b>Agent 全自动模式</b>：在 Codex / Claude 里直接说「整理该博主成 PDF」，Agent 会自动调 <span class="mono">ed_corpus</span> + <span class="mono">ed_render_pdf</span>，无需在本页配 Key。</div>
       </div>
@@ -1396,20 +1418,22 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       <div class="pdf-sheet">
         <div class="pdf-cover-bar" id="pmPvBar"></div>
         <div class="pdf-inner">
-          <div class="pdf-kicker">EVERYTHING DOWN · KNOWLEDGE HANDBOOK</div>
+          <div class="pdf-kicker" id="pmPvKicker">EVERYTHING DOWN · KNOWLEDGE HANDBOOK</div>
           <div class="pdf-title" id="pmPvTitle">知识手册</div>
           <div class="anon-pill" id="pmPvAnon" style="display:none">🛡 已开启脱敏 · 不含原博主名与原链接</div>
           <div class="pdf-meta"><span id="pmPvMeta">— 篇 · — 字</span><span class="mono" id="pmPvDate"></span></div>
           <div class="pdf-toc">
-            <div class="pdf-toc-h">📑 核心目录</div>
-            <div class="pdf-toc-item"><span>01. 核心框架总览</span><span class="mono">P.02</span></div>
-            <div class="pdf-toc-item"><span>02. 分主题深度拆解</span><span class="mono">P.04</span></div>
-            <div class="pdf-toc-item"><span>03. 关键案例与金句</span><span class="mono">P.07</span></div>
-            <div class="pdf-toc-item"><span>04. 7 日行动清单</span><span class="mono">P.10</span></div>
+            <div class="pdf-toc-h" id="pmPvTocH">📑 核心目录</div>
+            <div id="pmPvTocList">
+              <div class="pdf-toc-item"><span>01. 核心框架总览</span><span class="mono">P.02</span></div>
+              <div class="pdf-toc-item"><span>02. 分主题深度拆解</span><span class="mono">P.04</span></div>
+              <div class="pdf-toc-item"><span>03. 关键案例与金句</span><span class="mono">P.07</span></div>
+              <div class="pdf-toc-item"><span>04. 7 日行动清单</span><span class="mono">P.10</span></div>
+            </div>
           </div>
           <div class="pdf-sec-h">一、核心结论</div>
           <div class="pdf-quote" id="pmPvQuote">「真正的壁垒不是免费退换货，而是分配机制。」</div>
-          <ul class="pdf-bullets"><li><b>选品减法</b>：SKU 精简 40%</li><li><b>定价锚点</b>：高透明毛利换复购</li></ul>
+          <ul class="pdf-bullets" id="pmPvBullets"><li><b>选品减法</b>：SKU 精简 40%</li><li><b>定价锚点</b>：高透明毛利换复购</li></ul>
         </div>
         <div class="pdf-foot"><span id="pmPvFoot">Everything Down · Knowledge Handbook</span><span class="mono">01 / 12</span></div>
       </div>
@@ -5054,7 +5078,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
 
   // ==================== v1.0 知识 PDF 弹窗 ====================
-  var pdfState = { mode: 'ai', theme: 'orange', rawTheme: 'orange', tpl: 'handbook', fmt: 'md', scope: {}, busy: false, anon: false }
+  var pdfState = { mode: 'ai', theme: 'orange', rawTheme: 'orange', tpl: 'handbook', tplCat: 'all', builtin: [], custom: [], fmt: 'md', scope: {}, busy: false, anon: false }
 
   /** 脱敏开关的界面同步：卡片、预览、附录勾选、按钮文案 */
   function syncPdfAnonUi() {
@@ -5079,12 +5103,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }
     if ($('pmPvAnon')) $('pmPvAnon').style.display = on ? '' : 'none'
     if ($('pmPvFoot')) $('pmPvFoot').textContent = on ? '纯净无水印页脚' : 'Everything Down · Knowledge Handbook'
-    var go = $('pmGo')
-    if (go && !pdfState.busy) {
-      go.textContent = pdfState.mode === 'ai'
-        ? (on ? '✨ 生成脱敏知识 PDF' : '✨ AI 提炼并生成知识 PDF')
-        : (pdfState.mode === 'raw' ? (on ? '📄 生成脱敏原文 PDF' : '📄 生成原文合集 PDF') : '📦 生成语料并复制提示词')
-    }
+    syncPdfGoText()
     updatePdfPreview()
   }
   var PDF_THEME_PREVIEW = {
@@ -5097,6 +5116,141 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var box = $(id)
     if (!box) return
     box.querySelectorAll('button').forEach(function (b) { b.classList.toggle('on', b.getAttribute(attr) === val) })
+  }
+
+  // ==================== v1.3.1 11 套内容模板 ====================
+  var PDF_TPL_FALLBACK = { name: '深度知识手册', icon: '📚', kicker: 'KNOWLEDGE HANDBOOK', previewToc: ['核心框架总览', '分主题深度拆解', '关键案例与金句', '7 日行动清单'], previewSample: { quote: '', bullets: [] } }
+  function currentTplMeta() {
+    if (/^custom:/.test(pdfState.tpl)) {
+      var id = pdfState.tpl.slice(7)
+      var c = (pdfState.custom || []).filter(function (x) { return String(x.id) === id })[0]
+      if (c) {
+        return {
+          key: pdfState.tpl, name: c.name, icon: '★', kicker: 'CUSTOM TEMPLATE',
+          previewToc: ['按自定义指令组织', '用户模板结构', '补充要求落地', '导出与验收'],
+          previewSample: { quote: '自定义模板：' + String(c.prompt || '').slice(0, 80), bullets: ['严格按保存的指令结构输出', '可与补充整理指令叠加', '生成时自动带上 custom:' + c.id] },
+          custom: true
+        }
+      }
+      return PDF_TPL_FALLBACK
+    }
+    return (pdfState.builtin || []).filter(function (x) { return x.key === pdfState.tpl })[0] || PDF_TPL_FALLBACK
+  }
+  function tplDisplayName(meta) { return (meta.icon ? (meta.icon + ' ') : '') + meta.name }
+
+  function loadPdfTemplates() {
+    return api('/api/pdf/templates').then(function (r) {
+      if (!r || !r.ok) return
+      pdfState.builtin = r.builtin || []
+      pdfState.custom = r.custom || []
+      renderPdfTemplateGrid()
+    }).catch(function () {})
+  }
+
+  function renderPdfTemplateGrid() {
+    var catBox = $('pmTplCat'), grid = $('pmTpl')
+    if (!catBox || !grid) return
+    var counts = { all: (pdfState.builtin || []).length, learn: 0, practice: 0, create: 0, my: (pdfState.custom || []).length }
+    ;(pdfState.builtin || []).forEach(function (t) { if (counts[t.category] !== undefined) counts[t.category]++ })
+    var cats = [['all', '全部'], ['learn', '学懂吃透'], ['practice', '实战思辨'], ['create', '自媒体二创'], ['my', '★ 我的模板']]
+    catBox.innerHTML = cats.map(function (c) {
+      return '<button class="ctab' + (pdfState.tplCat === c[0] ? ' on' : '') + '" data-cat="' + c[0] + '">' + c[1] + '<span class="cnt">' + (counts[c[0]] || 0) + '</span></button>'
+    }).join('')
+    var list = []
+    if (pdfState.tplCat === 'my') {
+      list = (pdfState.custom || []).map(function (c) {
+        return { key: 'custom:' + c.id, name: c.name, icon: '★', shortDesc: String(c.prompt || '').slice(0, 24), custom: true, id: c.id }
+      })
+    } else {
+      list = (pdfState.builtin || []).filter(function (t) { return pdfState.tplCat === 'all' || t.category === pdfState.tplCat })
+    }
+    if (!list.length) {
+      grid.innerHTML = '<div class="tpl-empty">' + (pdfState.tplCat === 'my'
+        ? '还没有自定义模板<br>在下方补充整理指令旁点「＋ 存为模板」即可保存常用提示词'
+        : '这个分类下暂无模板') + '</div>'
+    } else {
+      grid.innerHTML = list.map(function (t) {
+        var on = pdfState.tpl === t.key
+        return '<button class="scard' + (on ? ' on' : '') + (t.custom ? ' tpl-custom' : '') + '" data-tpl="' + esc(t.key) + '">'
+          + '<b>' + esc((t.icon ? (t.icon + ' ') : '') + t.name) + '</b>'
+          + '<small>' + esc(t.shortDesc || '') + '</small>'
+          + (t.custom ? '<span class="tpl-del" data-tpldel="' + esc(t.id) + '" title="删除这个自定义模板">✕</span>' : '')
+          + '</button>'
+      }).join('')
+    }
+    var meta = currentTplMeta()
+    if ($('pmTplCur')) $('pmTplCur').textContent = '当前：' + tplDisplayName(meta)
+  }
+
+  function selectPdfTemplate(key) {
+    if (!key) return
+    var changed = pdfState.tpl !== key
+    pdfState.tpl = key
+    renderPdfTemplateGrid()
+    updatePdfPreview()
+    syncPdfGoText()
+    if (changed) resetPdfMdPreview()
+  }
+
+  function syncPdfGoText() {
+    if (pdfState.busy) return
+    var name = currentTplMeta().name || '深度知识手册'
+    var go = $('pmGo'), sec = $('pmSecondary')
+    if (go) {
+      go.textContent = pdfState.mode === 'raw'
+        ? '📄 生成原文合集 PDF'
+        : (pdfState.mode === 'markdown'
+          ? ('📦 生成语料与「' + name + '」提示词')
+          : ((pdfState.anon ? '✨ 生成脱敏' : '✨ 生成') + name + ' PDF'))
+    }
+    if (sec && pdfState.mode === 'ai') sec.textContent = '先直出原文 PDF（零 Key）'
+    if (sec && pdfState.mode === 'raw') sec.textContent = '先生成语料（.md）'
+  }
+
+  // v1.3.1 修正：结构预览只在「生成语料」成功后显示，参数一变就清回占位文案，
+  // 避免上一次生成的内容（例如上一套模板的小红书标题）串到当前模板上误导用户。
+  var PM_MD_PLACEHOLDER = '点「生成语料」后显示…'
+  var PM_MD_STALE = '参数已变，点「生成语料」重新预览'
+
+  // 上一次生成的结果卡留着可用（文件真实存在于磁盘），但要标成「上一次参数」，
+  // 否则用户会以为那就是当前模板刚产出的东西。
+  function markPdfResultStale() {
+    var box = $('pmResult')
+    if (!box) return
+    var card = box.querySelector('.ok-card')
+    if (!card || card.classList.contains('stale')) return
+    card.classList.add('stale')
+    var tag = document.createElement('span')
+    tag.className = 'stale-tag'
+    tag.textContent = '上一次参数生成'
+    card.insertBefore(tag, card.firstChild)
+  }
+
+  function resetPdfMdPreview(text) {
+    // epoch 递增用于丢弃「参数已变但上一笔请求还在路上」的结果
+    pdfState.mdEpoch = (pdfState.mdEpoch || 0) + 1
+    var el = $('pmMdPreview')
+    if (el) el.textContent = text || PM_MD_STALE
+    markPdfResultStale()
+  }
+
+  function deletePdfTemplate(id) {
+    showModal({
+      title: '删除自定义模板',
+      text: '删除后不可恢复，内置的 11 套模板不受影响。',
+      buttons: [
+        { label: '取消' },
+        { label: '删除', cls: 'danger', onClick: function () {
+          api('/api/pdf/templates/remove', { id: id }).then(function (r) {
+            if (!r || !r.ok) { toast('删除失败', true); return }
+            pdfState.custom = r.custom || []
+            if (pdfState.tpl === 'custom:' + id) { pdfState.tpl = 'handbook'; pdfState.tplCat = 'all' }
+            renderPdfTemplateGrid(); updatePdfPreview(); syncPdfGoText(); resetPdfMdPreview()
+            toast('已删除模板')
+          })
+        } }
+      ]
+    })
   }
 
   function updatePdfPreview() {
@@ -5119,34 +5273,44 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       var d = new Date()
       $('pmPvDate').textContent = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2)
     }
+    // v1.3.1：右侧 A4 实时反映当前模板的 kicker / 目录结构 / 示例
+    var tm = currentTplMeta()
+    if ($('pmPvKicker')) $('pmPvKicker').textContent = String(tm.kicker || 'KNOWLEDGE HANDBOOK').toUpperCase()
+    if ($('pmPvTocH')) $('pmPvTocH').textContent = '📑 模板结构预览 · ' + tm.name
+    if ($('pmPvTocList')) {
+      var pages = ['P.02', 'P.03', 'P.06', 'P.08']
+      $('pmPvTocList').innerHTML = (tm.previewToc || []).slice(0, 4).map(function (x, i) {
+        return '<div class="pdf-toc-item"><span>' + ('0' + (i + 1)).slice(-2) + '. ' + esc(x) + '</span><span class="mono">' + pages[i] + '</span></div>'
+      }).join('')
+    }
+    var smp = tm.previewSample || {}
+    if ($('pmPvQuote')) $('pmPvQuote').textContent = smp.quote || ''
+    if ($('pmPvBullets')) {
+      $('pmPvBullets').innerHTML = (smp.bullets || []).map(function (x) { return '<li>' + esc(x) + '</li>' }).join('')
+    }
   }
 
   function setPdfMode(m) {
+    var modeChanged = pdfState.mode !== m
     pdfState.mode = m
     ;['ai', 'raw', 'markdown'].forEach(function (k) {
       var el = $('pmPane' + (k === 'markdown' ? 'Md' : (k === 'ai' ? 'Ai' : 'Raw')))
       if (el) el.style.display = k === m ? '' : 'none'
     })
+    // 模板与补充指令：AI 提炼 / 喂给 Agent 共用，原文合集隐藏
+    var hideShared = m === 'raw'
+    if ($('pmTplBox')) $('pmTplBox').style.display = hideShared ? 'none' : ''
+    if ($('pmExtraBox')) $('pmExtraBox').style.display = hideShared ? 'none' : ''
     var tabs = $('pmTabs').querySelectorAll('.pmtab')
     for (var i = 0; i < tabs.length; i++) tabs[i].classList.toggle('on', tabs[i].getAttribute('data-m') === m)
     var go = $('pmGo')
     var sec = $('pmSecondary')
-    if (m === 'ai') {
-      go.textContent = pdfState.anon ? '✨ 生成脱敏知识 PDF' : '✨ AI 提炼并生成知识 PDF'
-      go.style.display = ''
-      sec.textContent = '先直出原文 PDF（零 Key）'
-      sec.style.display = ''
-    } else if (m === 'raw') {
-      go.textContent = pdfState.anon ? '📄 生成脱敏原文 PDF' : '📄 生成原文合集 PDF'
-      go.style.display = ''
-      sec.textContent = '先生成语料（.md）'
-      sec.style.display = ''
-    } else {
-      go.textContent = '📦 生成语料并复制提示词'
-      go.style.display = ''
-      sec.style.display = 'none'
-    }
+    go.style.display = ''
+    if (m === 'markdown') sec.style.display = 'none'
+    else sec.style.display = ''
+    syncPdfGoText()
     updatePdfPreview()
+    if (modeChanged) resetPdfMdPreview()
   }
 
   function openPdfModal(scope) {
@@ -5158,6 +5322,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     pdfSetSeg('pmTheme', 'data-th', pdfState.theme)
     pdfSetSeg('pmRawTheme', 'data-th', pdfState.rawTheme)
     if ($('pmResult')) $('pmResult').innerHTML = ''
+    resetPdfMdPreview(PM_MD_PLACEHOLDER)
     if ($('pmTitleInp')) $('pmTitleInp').value = String(pdfState.scope.title || '')
     if ($('pmRawTitle')) $('pmRawTitle').value = String(pdfState.scope.title || '')
     var sub = []
@@ -5188,6 +5353,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     setPdfMode('ai')
     pdfState.anon = false
     syncPdfAnonUi()
+    // 模板：默认 handbook，打开弹窗时拉取 11 套内置 + 自定义
+    pdfState.tpl = 'handbook'
+    pdfState.tplCat = 'all'
+    if ($('pmExtra')) $('pmExtra').value = ''
+    renderPdfTemplateGrid()
+    loadPdfTemplates()
     $('pdfModal').classList.add('on')
     $('pdfMask').classList.add('on')
   }
@@ -5252,17 +5423,22 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     renderPdfResult('<div class="ok-card">正在生成，请稍候…（AI 提炼可能需要 1-2 分钟）</div>')
 
     if (mode === 'markdown') {
+      // 生成中先占位；若期间参数又变了（epoch 递增），旧结果不再写回预览
+      var mdEpoch = pdfState.mdEpoch || 0
+      if ($('pmMdPreview')) $('pmMdPreview').textContent = '正在生成语料…'
       // 生成语料包
       var body = pdfScopeBody({
         format: pdfState.fmt,
         includeTimestamps: $('pmMdTs') ? $('pmMdTs').checked : false,
         title: ($('pmTitleInp') && $('pmTitleInp').value.trim()) || '',
         anonymize: !!pdfState.anon,
+        template: pdfState.tpl,
+        extraPrompt: $('pmExtra') ? $('pmExtra').value.trim() : '',
         sourceKind: pdfState.scope.sourceKind || 'custom'
       })
       api('/api/corpus/build', body).then(function (r) {
         if (!r || !r.ok) { renderPdfResult('<div class="ok-card" style="background:var(--red-soft);border-color:var(--red-bd)">' + esc((r && r.message) || '生成失败') + '</div>'); return }
-        if ($('pmMdPreview')) $('pmMdPreview').textContent = String(r.content || r.preview || '').slice(0, 2500)
+        if ($('pmMdPreview') && (pdfState.mdEpoch || 0) === mdEpoch) $('pmMdPreview').textContent = String(r.content || r.preview || '').slice(0, 2500)
         pdfResultCard(r, true)
       }).catch(function () { renderPdfResult('<div class="ok-card">生成失败，请重试</div>') })
         .then(function () { pdfState.busy = false; if (btn) { btn.disabled = false; btn.textContent = '📦 生成语料并复制提示词' } })
@@ -5275,6 +5451,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       title: mode === 'raw' ? ($('pmRawTitle') ? $('pmRawTitle').value.trim() : '') : ($('pmTitleInp') ? $('pmTitleInp').value.trim() : ''),
       includeIndex: pdfState.anon ? false : (mode === 'raw' ? ($('pmRawIdx') ? $('pmRawIdx').checked : true) : true),
       anonymize: !!pdfState.anon,
+      template: mode === 'raw' ? '' : pdfState.tpl,
       sourceKind: pdfState.scope.sourceKind || 'custom'
     }
     if (mode === 'raw') {
@@ -5297,16 +5474,14 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       renderPdfResult('<div class="ok-card" style="background:var(--red-soft);border-color:var(--red-bd)">生成失败，请检查网络或稍后再试</div>')
     }).then(function () {
       pdfState.busy = false
-      if (btn) {
-        btn.disabled = false
-        btn.textContent = mode === 'ai' ? '✨ AI 提炼并生成知识 PDF' : '📄 生成原文合集 PDF'
-      }
+      if (btn) btn.disabled = false
+      syncPdfGoText()
     })
   }
 
   if ($('pmClose')) $('pmClose').onclick = closePdfModal
   if ($('pdfMask')) $('pdfMask').onclick = closePdfModal
-  if ($('pmAnon')) $('pmAnon').onclick = function () { pdfState.anon = !pdfState.anon; syncPdfAnonUi() }
+  if ($('pmAnon')) $('pmAnon').onclick = function () { pdfState.anon = !pdfState.anon; syncPdfAnonUi(); resetPdfMdPreview() }
   if ($('pmTabs')) {
     $('pmTabs').onclick = function (e) {
       var b = e.target.closest ? e.target.closest('.pmtab[data-m]') : null
@@ -5316,10 +5491,46 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
   if ($('pmTpl')) {
     $('pmTpl').onclick = function (e) {
-      var b = e.target.closest ? e.target.closest('.scard[data-t]') : null
+      var del = e.target.closest ? e.target.closest('[data-tpldel]') : null
+      if (del) { e.stopPropagation(); deletePdfTemplate(del.getAttribute('data-tpldel')); return }
+      var b = e.target.closest ? e.target.closest('.scard[data-tpl]') : null
       if (!b) return
-      pdfState.tpl = b.getAttribute('data-t')
-      $('pmTpl').querySelectorAll('.scard').forEach(function (x) { x.classList.toggle('on', x === b) })
+      selectPdfTemplate(b.getAttribute('data-tpl'))
+    }
+  }
+  if ($('pmTplCat')) {
+    $('pmTplCat').onclick = function (e) {
+      var b = e.target.closest ? e.target.closest('.ctab[data-cat]') : null
+      if (!b) return
+      pdfState.tplCat = b.getAttribute('data-cat')
+      renderPdfTemplateGrid()
+      resetPdfMdPreview()
+    }
+  }
+  if ($('pmSaveTpl')) {
+    $('pmSaveTpl').onclick = function () {
+      var prompt = ($('pmExtra') && $('pmExtra').value.trim()) || ''
+      if (!prompt) { toast('先在补充整理指令里写下你的要求，再存为模板', true); return }
+      showModal({
+        title: '存为我的模板',
+        html: '<input class="inp" id="tplNameInp" placeholder="模板名称，例如：接地气口播版" style="width:100%">',
+        buttons: [
+          { label: '取消' },
+          { label: '保存', cls: 'pri', onClick: function () {
+            var name = ($('tplNameInp') ? $('tplNameInp').value : '').trim()
+            if (!name) { toast('模板名称不能为空', true); return }
+            api('/api/pdf/templates', { name: name, prompt: prompt }).then(function (r) {
+              if (!r || !r.ok) { toast((r && r.message) || '保存失败', true); return }
+              pdfState.custom = r.custom || []
+              pdfState.tpl = 'custom:' + r.template.id
+              pdfState.tplCat = 'my'
+              renderPdfTemplateGrid(); updatePdfPreview(); syncPdfGoText(); resetPdfMdPreview()
+              toast('已存为模板：' + name)
+            })
+          } }
+        ]
+      })
+      setTimeout(function () { if ($('tplNameInp')) $('tplNameInp').focus() }, 60)
     }
   }
   if ($('pmTheme')) {
@@ -5346,10 +5557,13 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if (!b) return
       pdfState.fmt = b.getAttribute('data-f')
       $('pmMdFmt').querySelectorAll('button').forEach(function (x) { x.classList.toggle('on', x === b) })
+      resetPdfMdPreview()
     }
   }
-  if ($('pmTitleInp')) $('pmTitleInp').oninput = updatePdfPreview
+  if ($('pmMdTs')) $('pmMdTs').onchange = function () { resetPdfMdPreview() }
+  if ($('pmTitleInp')) $('pmTitleInp').oninput = function () { updatePdfPreview(); resetPdfMdPreview() }
   if ($('pmRawTitle')) $('pmRawTitle').oninput = updatePdfPreview
+  if ($('pmExtra')) $('pmExtra').oninput = function () { resetPdfMdPreview() }
   if ($('pmGo')) $('pmGo').onclick = doGeneratePdf
   if ($('pmSecondary')) {
     $('pmSecondary').onclick = function () {
