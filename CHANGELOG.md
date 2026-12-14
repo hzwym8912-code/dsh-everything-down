@@ -1,5 +1,16 @@
 # 更新日志
 
+## 1.3.2
+
+### 高危数据可靠性修复：原子 JSON 持久化 + 备份自愈 + 取消静默截断
+
+- **原子写盘 + `.bak` 自动镜像**：所有核心 JSON 存储（`library.json`、`tasks.json`、`settings.json`、`subs.json`、`corpus-meta.json`）统一走 `atomicWriteJson`（同目录临时文件 + `fsync` + 原子 `rename` 含 Windows 杀软短时占锁重试），并自动维护 `.bak` 镜像；单条文稿 JSON 与更新缓存同样改用原子写盘，杜绝中途崩溃/断电导致的半截损库。
+- **损坏自动自愈 + 隔离防毁证**：所有读取统一走 `readJsonSafe`——当主 JSON 发生截断、空文件、语法损坏或类型异常时，自动将损坏文件隔离保存为 `.corrupt.<ts>`（最多保留 5 份，不再被下次写入静默覆盖），若存在有效 `.bak` 则自动无损恢复并回写主文件，同时记录到 `open.log`。
+- **彻底取消静默截断丢数据**：
+  - `saveLibrary` 移除 1000 条硬上限，全量持久化素材库；`/api/library/category` 同步收口到 `saveLibrary`。
+  - `saveTasks` 改用 `pruneTasksForDisk`：所有未结束下载任务（`pending` / `running` / `parsing`）与排队/执行中的转写任务一律全量保留，绝不因 200+ 条大批量抓博主而静默丢任务；仅对已完全结束的历史任务按 500 条上限清理。
+  - `saveSubs` 移除 200 条上限，`sub.seen` 去重上限提升至 5000（新作品优先保留）；知识书架 `__books` 上限提升至 1000。
+
 ## 1.3.1
 
 ### 11 套专业内容模板 + 自定义模板
