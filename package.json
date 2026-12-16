@@ -1,6 +1,6 @@
 {
   "name": "dsh-everything-down",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "Everything Down —— 给 AI Agent 用的短视频 / 博主主页 / 电商链接一键批量下载、本地转文案与知识 PDF 生成引擎。CLI / MCP 2.0 / 本地工作台三合一。",
   "type": "module",
   "engines": {

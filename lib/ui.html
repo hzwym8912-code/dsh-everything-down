@@ -728,6 +728,11 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
 .au-head-badges{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
 .au-fast-tip{display:flex;align-items:center;gap:9px;background:var(--green-soft);border:1px solid var(--green-bd);
   border-radius:10px;padding:9px 13px;font-size:12.5px;color:var(--green);font-weight:600;margin-top:11px}
+/* v1.4.1 收口：未登录只抓到第 1 页时的琥珀提醒条（文字在左，橙色主按钮在右） */
+.au-partial-tip{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--amber-soft);border:1px solid var(--amber-bd);
+  border-radius:10px;padding:9px 13px;font-size:12.5px;color:var(--ink);font-weight:600;margin-top:11px;line-height:1.5}
+.au-partial-tip .pt-tx{flex:1;min-width:0}
+.au-partial-tip .pt-cta{flex-shrink:0}
 /* 专题知识库 */
 .col-head{display:flex;align-items:center;justify-content:space-between;margin:4px 0 14px;gap:10px;flex-wrap:wrap}
 .col-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
@@ -1019,10 +1024,11 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
                 <span class="pill dy">抖音主页（视频+图文）</span>
                 <span class="pill bili">B 站 UP 主（支持仅音频极速转文案）</span>
               </div>
-              <textarea class="field" id="auInp" placeholder="粘贴抖音作者主页或 B 站 UP 主空间链接（space.bilibili.com/UID），支持分享文案"></textarea>
+              <textarea class="field" id="auInp" placeholder="粘贴抖音作者主页或 B 站 UP 主空间链接（支持 space.bilibili.com/UID、b23.tv 短链及分享文案）"></textarea>
             </div>
             <div class="acts">
               <button class="btn" id="auLogin">扫码登录抖音</button>
+              <button class="btn" id="auBiliLogin">扫码登录 B 站</button>
               <button class="btn pri" id="auGo">解析主页</button>
             </div>
           </div>
@@ -1929,6 +1935,12 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       }
       $('pillLogin').className = cls
       $('pillLoginTxt').textContent = txt
+      // v1.4.1：作者主页的 B 站登录按钮文案跟随登录态
+      if ($('auBiliLogin')) {
+        var biliOn = !!(r && r.ok && r.bilibili === true)
+        $('auBiliLogin').textContent = biliOn ? '✓ B 站已登录' : '扫码登录 B 站'
+        $('auBiliLogin').title = biliOn ? 'B 站已登录（点击可重新扫码切换账号）' : '打开 B 站扫码登录窗口'
+      }
       if ($('subLoginBar')) { $('subLoginBar').className = barCls; $('subLoginText').textContent = barTxt }
       if (known && logged && state.loginPolling) {
         clearInterval(state.loginPolling); state.loginPolling = null
@@ -1951,6 +1963,28 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     }).catch(function () { toast('打开登录窗口失败', true) })
   }
   $('pillLogin').onclick = triggerDouyinLogin
+
+  // v1.4.1：B 站扫码登录（和抖音共用同一份本机登录档案）
+  function triggerBiliLogin() {
+    api('/api/author/login', { platform: 'bilibili' }).then(function (r) {
+      if (!r || !r.ok) { toast((r && r.message) || '无法打开 B 站登录窗口', true); return }
+      toast('已打开 B 站登录窗口：扫码登录后关闭窗口，状态会自动更新')
+      if (state.biliLoginPolling) clearInterval(state.biliLoginPolling)
+      var tries = 0
+      state.biliLoginPolling = setInterval(function () {
+        tries++
+        api('/api/author/state').then(function (st) {
+          if (st && st.ok && st.bilibili === true) {
+            clearInterval(state.biliLoginPolling); state.biliLoginPolling = null
+            toast('B 站登录成功')
+            refreshLoginPill()
+          }
+        }).catch(function () {})
+        if (tries >= 40) { clearInterval(state.biliLoginPolling); state.biliLoginPolling = null }
+      }, 3000)
+    }).catch(function () { toast('打开登录窗口失败', true) })
+  }
+  if ($('auBiliLogin')) $('auBiliLogin').onclick = triggerBiliLogin
 
   function refreshNetPill() {
     api('/api/net').then(function (r) {
@@ -2866,9 +2900,86 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     $('auProg').classList.toggle('on', on)
   }
 
+  // v1.4.1：解析中途需要扫码登录时——停下来弹框，登录成功后自动继续解析当前主页
+  var auLoginWatch = null
+  function stopAuLoginWatch() {
+    if (auLoginWatch) { clearInterval(auLoginWatch); auLoginWatch = null }
+  }
+
+  function promptAuthorLoginModal(platform, errorMsg, authorName) {
+    var isBili = platform === 'bilibili'
+    var platName = isBili ? 'B 站' : '抖音'
+    stopAuLoginWatch()
+    var who = authorName ? ('UP 主「' + esc(authorName) + '」') : ('这位' + platName + '作者')
+    showModal({
+      title: '需要扫码登录 ' + platName,
+      html: '<div style="font-size:13px;line-height:1.75">'
+        + '<p>解析 ' + who + ' 的主页时被平台拦住了：</p>'
+        + '<p style="color:var(--amber);font-weight:600;overflow-wrap:anywhere">' + esc(String(errorMsg || '').slice(0, 200)) + '</p>'
+        + '<p>' + (isBili
+          ? 'B 站现在要求登录后才能拉取 UP 主的完整投稿列表。点下面按钮会弹出 B 站登录窗口，用手机 B 站扫码登录即可。'
+          : '抖音要求登录后才能看到完整的主页作品列表。点下面按钮会弹出抖音登录窗口，用手机抖音扫码登录即可。')
+        + '</p>'
+        + '<p style="color:var(--ink3);font-size:12px">登录状态保存在本机浏览器档案里，下次不用重新扫码。</p>'
+        + '</div>',
+      buttons: [
+        { label: '稍后再说', onClick: function () { stopAuLoginWatch() } },
+        { label: '立即扫码登录 ' + platName, cls: 'pri', keepOpen: true, onClick: function () {
+          api('/api/author/login', { platform: isBili ? 'bilibili' : 'douyin' }).then(function (r) {
+            if (!r || !r.ok) { toast((r && r.message) || '无法打开登录窗口', true); return }
+            showWaitingLoginView(isBili, authorName)
+          }).catch(function () { toast('打开登录窗口失败', true) })
+        } }
+      ]
+    })
+  }
+
+  function showWaitingLoginView(isBili, authorName) {
+    var platName = isBili ? 'B 站' : '抖音'
+    stopAuLoginWatch()
+    showModal({
+      title: '等待扫码登录 ' + platName,
+      html: '<div style="font-size:13px;line-height:1.8">'
+        + '<p>已弹出 ' + platName + ' 登录窗口，请用手机 ' + platName + ' 扫码登录（登录完成后可关闭登录窗口）。</p>'
+        + '<p>系统正在自动检测登录态，<b>登录成功后会自动继续解析当前主页' + (authorName ? ('（' + esc(authorName) + '）') : '') + '…</b></p>'
+        + '<p style="color:var(--amber);font-weight:600" id="waitLoginTip">等待扫码登录中…</p>'
+        + '</div>',
+      buttons: [
+        { label: '取消', onClick: function () { stopAuLoginWatch() } },
+        { label: '我已登录，立即继续解析', cls: 'pri', onClick: function () {
+          stopAuLoginWatch()
+          toast('正在重新解析主页…')
+          setTimeout(function () { $('auGo').click() }, 60)
+        } }
+      ]
+    })
+    var tries = 0
+    var modalOn = function () { return !!($('modalWrap') && $('modalWrap').classList.contains('on')) }
+    auLoginWatch = setInterval(function () {
+      if (!modalOn()) { stopAuLoginWatch(); return }
+      tries++
+      if (tries > 90) {
+        stopAuLoginWatch()
+        if ($('waitLoginTip')) $('waitLoginTip').textContent = '等待超时：如果已经登录，请点「我已登录，立即继续解析」；否则点「取消」后再试一次。'
+        return
+      }
+      api('/api/author/state').then(function (st) {
+        var okNow = !!(st && st.ok && (isBili ? st.bilibili === true : st.douyin === true))
+        if (okNow && auLoginWatch) {
+          stopAuLoginWatch()
+          $('modalWrap').classList.remove('on')
+          toast('登录成功，正在自动重新解析主页…')
+          refreshLoginPill()
+          setTimeout(function () { $('auGo').click() }, 120)
+        }
+      }).catch(function () {})
+    }, 2000)
+  }
+
   $('auGo').onclick = function () {
     var v = $('auInp').value.trim()
-    if (!v) { toast('请先粘贴抖音作者主页链接'); return }
+    if (!v) { toast('请先粘贴抖音或 B 站作者主页链接'); return }
+    stopAuLoginWatch()
     stopAuPoll()
     auState.sel = {}
     $('auHead').innerHTML = ''; $('auBar').innerHTML = ''; $('auGrid').innerHTML = ''
@@ -2891,7 +3002,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     api('/api/author?id=' + encodeURIComponent(auState.jobId) + '&meta=1').then(function (r) {
       if (!r || !r.ok) { stopAuPoll(); setAuBusy(false); return }
       var j = r.job
-      $('auProgText').textContent = '已发现 ' + (j.fetched || 0) + ' 条作品' + (j.hasMore ? '，继续向下滚动加载…' : '，正在收尾…')
+      var pagingWord = j.platform === 'bilibili' ? '，正在继续翻页抓取…' : '，继续向下滚动加载…'
+      $('auProgText').textContent = '已发现 ' + (j.fetched || 0) + ' 条作品' + (j.hasMore ? pagingWord : '，正在收尾…')
       $('auProgBar').style.width = Math.min(92, 15 + (j.fetched || 0)) + '%'
       if (j.status === 'done') {
         stopAuPoll(); setAuBusy(false)
@@ -2906,18 +3018,26 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         })
       } else if (j.status === 'error') {
         stopAuPoll(); setAuBusy(false)
-        toast(j.error || '解析主页失败', true)
+        if (j.needLogin) {
+          promptAuthorLoginModal(j.needLoginPlatform || j.platform || 'douyin', j.error, j.needLoginAuthor)
+        } else {
+          toast(j.error || '解析主页失败', true)
+        }
       }
     }).catch(function () {})
   }
 
-  /** 把 state.tasks 按抖音作品 id 建索引，卡片就能实时反映下载/转写状态 */
+  /** 把 state.tasks 按作品 id 建索引（抖音数字 ID + B 站 BV 号），卡片就能实时反映下载/转写状态 */
   function authorTaskMap() {
     var m = {}
     var ts = state.tasks || []
     for (var i = 0; i < ts.length; i++) {
-      var mm = String(ts[i].url || '').match(/\/(?:video|note)\/(\d{10,})/)
+      var u = String(ts[i].url || '')
+      var mm = u.match(/\/(?:video|note)\/(\d{10,})/)
       if (mm) m[mm[1]] = ts[i]
+      // v1.4.1：B 站 BV 号（链接里大小写都可能出现，统一成 BV 前缀原样匹配）
+      var mb = u.match(/\/video\/(BV[0-9A-Za-z]{8,})/i)
+      if (mb) m['BV' + mb[1].slice(2)] = ts[i]
     }
     return m
   }
@@ -2949,16 +3069,31 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if (st && (st.kind === 'ok' || st.kind === 'tr' || st.kind === 'trq')) { done++; ready++; chars += (st.chars || 0) }
       else if (st && (st.kind === 'dl' || st.kind === 'dlq')) done++
     })
+    // v1.4.1 收口：未登录 B 站只抓到第 1 页（如 40 / 54 条）时，醒目提醒 + 一键扫码拉全量
+    var partialTip = ''
+    if (isBili && (j.partialNeedLogin || (!j.loggedIn && Number(a.awemeCount || 0) > Number(j.total || 0)))) {
+      var totalCnt = Math.max(Number(a.awemeCount || 0), Number(j.total || 0))
+      var miss = Math.max(0, totalCnt - Number(j.total || 0))
+      var pText = miss > 0
+        ? ('⚠ 未登录 B 站仅抓到第 1 页（' + j.total + ' / ' + totalCnt + ' 条），还有 ' + miss + ' 条翻页需登录 B 站才能拉全')
+        : '⚠ 未登录 B 站可能受翻页风控限制，扫码登录 B 站可拉取完整投稿列表'
+      partialTip = '<div class="au-partial-tip"><span class="pt-tx">' + pText + '</span>'
+        + '<button class="btn pri mini pt-cta" id="auPartialLoginBtn">扫码登录 B 站并拉全 ' + totalCnt + ' 条</button></div>'
+    }
     $('auHead').innerHTML = '<div class="card ahead">'
-      + (a.avatar && !isBili ? '<img class="av" src="' + mediaProxy(a.avatar, 'douyin') + '" onerror="this.style.display=\'none\'">'
-        : '<div class="av" style="display:grid;place-items:center;font-weight:900;font-size:19px;color:#fff;background:linear-gradient(135deg,#00a1d6,#23ade5)">' + (isBili ? 'B' : '') + '</div>')
+      + (isBili
+        ? ('<span class="av" style="position:relative;display:inline-flex;align-items:center;justify-content:center;font-weight:900;font-size:20px;color:#fff;background:linear-gradient(135deg,#00a1d6,#23ade5);overflow:hidden">B'
+          + (a.avatar ? '<img src="' + esc(mediaProxy(a.avatar, 'bilibili')) + '" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover" onerror="this.style.display=\'none\'">' : '')
+          + '</span>')
+        : (a.avatar ? '<img class="av" src="' + esc(mediaProxy(a.avatar, 'douyin')) + '" onerror="this.style.display=\'none\'">' : '<div class="av"></div>'))
       + '<div style="min-width:0;flex:1"><div class="an">' + esc(a.nickname || (isBili ? 'B 站 UP 主' : '抖音作者'))
-      +   (isBili ? '<span class="pill bili" style="margin-left:6px">B 站</span><span class="pill ok" style="margin-left:4px">免登录全量抓取</span>'
+      +   (isBili ? '<span class="pill bili" style="margin-left:6px">B 站</span>'
+            + (j.loggedIn ? '<span class="tag ok" style="margin-left:4px">B 站已登录</span>' : '<span class="tag" style="margin-left:4px">B 站 UP 主</span>')
         : (j.loggedIn ? '<span class="tag ok">已登录</span>' : '<span class="tag">未登录（仅前几条）</span>'))
       + '</div>'
       + '<div class="as">' + esc(String(a.signature || '').slice(0, 80)) + '</div>'
       + '<div class="ac">' + (isBili
-        ? ('投稿 ' + (a.awemeCount || j.total) + ' 条 · 本次抓到 ' + j.total + ' 条')
+        ? ((a.follower > 0 ? ('粉丝 ' + fmtCount(a.follower) + ' · ') : '') + '投稿 ' + (a.awemeCount || j.total) + ' 条 · 本次抓到 ' + j.total + ' 条')
         : ('粉丝 ' + fmtCount(a.follower) + ' · 主页总数 ' + (a.awemeCount || j.total) + ' · 本次抓到 ' + j.total + ' 条'))
       +   ' · 已入库 ' + done + ' · 已有文稿 ' + ready + ' 条' + (chars ? ('（约 ' + fmtCount(chars) + ' 字）') : '') + '</div></div>'
       + '<span class="sp"></span>'
@@ -2967,6 +3102,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       + '<button class="btn ' + (ready ? 'ok' : '') + '" id="auPdfBtn"' + (ready ? '' : ' disabled') + '>'
       +   (ready ? ('✨ 用已就绪 ' + ready + ' 条生成 PDF') : '📚 生成知识 PDF / 导出') + '</button>'
       + '</div>'
+      + partialTip
       + (isBili && auState.mode === 'transcript_only'
         ? '<div class="au-fast-tip">⚡ B 站「仅留文案」极速通道已激活：只拉取音频流（省去 90% 视频下载流量与时间），转完自动清理临时音频，'
           + (Object.keys(auState.sel || {}).length || j.total) + ' 条深度长视频预计仅占 ' + Math.max(1, Math.round((Object.keys(auState.sel || {}).length || j.total) * 0.09)) + ' MB 硬盘</div>'
@@ -3002,6 +3138,17 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         openCollectionAssign({ authorName: this.getAttribute('data-author') || '' })
       }
     }
+    if ($('auPartialLoginBtn')) {
+      $('auPartialLoginBtn').onclick = function () {
+        var btn = this
+        btn.disabled = true
+        api('/api/author/login', { platform: 'bilibili' }).then(function (r) {
+          btn.disabled = false
+          if (!r || !r.ok) { toast((r && r.message) || '无法打开 B 站登录窗口', true); return }
+          showWaitingLoginView(true, a.nickname || '')
+        }).catch(function () { btn.disabled = false; toast('打开登录窗口失败', true) })
+      }
+    }
     if ($('auPdfBtn')) {
       $('auPdfBtn').onclick = function () {
         var author = (auState.job && auState.job.author && auState.job.author.nickname) || ''
@@ -3013,7 +3160,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   function getFilteredAuthorVideos() {
     var q = auState.q.trim().toLowerCase()
     var list = auState.videos.filter(function (v) {
-      if (auState.filter === 'video' && !v.play) return false
+      if (auState.filter === 'video' && !v.play && v.platform !== 'bilibili' && !v.bvid) return false
       if (auState.filter === 'image' && !v.images) return false
       if (auState.filter === 'undone' && v.downloaded) return false
       if (auState.minDuration > 0 && (Number(v.duration) || 0) < auState.minDuration) return false
@@ -3198,13 +3345,15 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       if (!badge && v.images) badge = '<span class="mini-badge">图文 ' + v.images + ' 张</span>'
       if (!badge && sel) badge = '<span class="mini-badge">⚡ 待提文案</span>'
       var running = st && (st.kind === 'tr' || st.kind === 'dl')
+      // v1.4.1：B 站封面必须走 bilibili 代理（Referer 对不上会 403 裂图）；图标用 ▶ 播放量
+      var isBiliCard = v.platform === 'bilibili' || /^BV/i.test(String(v.id || '')) || !!(auState.job && auState.job.platform === 'bilibili')
       html += '<div class="acell' + (sel ? ' sel' : '') + (running ? ' running' : '') + '" data-id="' + esc(v.id) + '">'
         + '<div class="imgbox">'
-        +   (v.cover ? '<img loading="lazy" src="' + mediaProxy(v.cover, 'douyin') + '" onerror="this.style.display=\'none\'">' : '')
+        +   (v.cover ? '<img loading="lazy" src="' + esc(mediaProxy(v.cover, isBiliCard ? 'bilibili' : 'douyin')) + '" referrerpolicy="no-referrer" onerror="this.style.display=\'none\'">' : '')
         +   '<div class="ck">' + (sel ? '✓' : '') + '</div>'
         +   '<div class="lt-tags">' + badge + '</div>'
         +   inlineBar
-        +   (v.likes ? '<span class="lk">♥ ' + fmtCount(v.likes) + '</span>' : '')
+        +   (v.likes ? '<span class="lk">' + (isBiliCard ? '▶ ' : '♥ ') + fmtCount(v.likes) + '</span>' : '')
         +   (v.duration ? '<span class="du">' + fmtTime(v.duration) + '</span>' : '')
         + '</div>'
         + '<div class="cap" title="' + esc(v.title || '无标题') + '">' + esc(v.title || '无标题') + '</div>'
@@ -4843,7 +4992,10 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     var out = []
     ;(subState.subs || []).forEach(function (s) {
       ;(s.pendingFresh || []).forEach(function (f) {
-        out.push({ id: f.id, play: f.play, title: f.title, duration: f.duration, cover: f.cover, subId: s.id, authorName: s.name || '' })
+        out.push({
+          id: f.id, play: f.play, url: f.url || '', platform: f.platform || s.platform || 'douyin',
+          title: f.title, duration: f.duration, cover: f.cover, subId: s.id, authorName: s.name || ''
+        })
       })
     })
     return out
@@ -4944,7 +5096,7 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
       h += '<div class="fcard"><div class="fm">'
         + '<span class="tag">' + esc(v.authorName || '订阅博主') + '</span>'
         + (v.duration ? '<span>' + fmtTime(v.duration) + '</span>' : '')
-        + (v.play ? '<span class="tag ok">可直链</span>' : '<span class="tag">图文/无直链</span>')
+        + (v.play ? '<span class="tag ok">可直链</span>' : (v.platform === 'bilibili' ? '<span class="tag ok">B 站 · 入队后解析</span>' : '<span class="tag">图文/无直链</span>'))
         + '</div><div class="ft">' + esc(v.title || '未命名') + '</div></div>'
     })
     box.innerHTML = h
@@ -4961,8 +5113,8 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   }
   if ($('subDlAll')) {
     $('subDlAll').onclick = function () {
-      var all = subFreshAll().filter(function (v) { return v.play })
-      if (!all.length) { toast('没有可下载的视频直链'); return }
+      var all = subFreshAll().filter(function (v) { return v.play || v.platform === 'bilibili' || /bilibili\.com\/video\//i.test(v.url) })
+      if (!all.length) { toast('没有可下载的作品'); return }
       this.disabled = true
       api('/api/subs/download', { allPending: true, mode: subState.mode }).then(function (r) {
         if (r && r.ok) {
