@@ -2496,17 +2496,32 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
   function pipeTotals() {
     var pipe = state.pipeline || {}
     var batches = pipe.batches || []
-    var t = { dlDone: 0, dlTotal: 0, trDone: 0, trTotal: 0, err: 0, saved: 0, label: '', mode: '', topBatch: null }
-    for (var i = 0; i < batches.length; i++) {
-      var b = batches[i]
+    var pipePaused = !!(pipe.downloadPaused || pipe.transcribePaused)
+    // 只统计当前正在进行中（含暂停中未跑完）的批次，绝不把之前已结束的历史批次累加进来
+    var running = batches.filter(function (b) { return batchIsRunning(b, pipePaused) })
+    var scope = running
+    if (!scope.length && pipe.trActive && pipe.trActive.batchId) {
+      scope = batches.filter(function (b) { return String(b.batchId) === String(pipe.trActive.batchId) })
+    }
+    var t = { dlDone: 0, dlTotal: 0, trDone: 0, trTotal: 0, err: 0, saved: 0, label: '', mode: '', topBatch: null, activeCount: scope.length }
+    if (!scope.length && (pipe.trActive || Number(pipe.trQueued) > 0)) {
+      t.trTotal = (pipe.trActive ? 1 : 0) + (Number(pipe.trQueued) || 0)
+      t.label = (pipe.trActive && pipe.trActive.authorName) || '文稿补转'
+      return t
+    }
+    if (!scope.length && batches.length) scope = [batches[0]]
+    for (var i = 0; i < scope.length; i++) {
+      var b = scope[i]
       t.dlDone += b.dlDone; t.dlTotal += b.total
       t.trDone += b.trDone; t.trTotal += b.total
       t.err += b.dlError + b.trError
       t.saved += Number(b.savedBytes) || 0
-      if (!t.topBatch && b.hasActive) t.topBatch = b
+      if (!t.topBatch) t.topBatch = b
     }
-    if (!t.topBatch && batches.length) t.topBatch = batches[0]
-    if (t.topBatch) { t.label = t.topBatch.label; t.mode = t.topBatch.mode }
+    if (t.topBatch) {
+      t.label = scope.length > 1 ? (t.topBatch.label + ' 等 ' + scope.length + ' 个批次') : t.topBatch.label
+      t.mode = t.topBatch.mode
+    }
     return t
   }
 
@@ -2522,7 +2537,9 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
     bar.style.display = ''
     bar.classList.toggle('done', !active && !!justDone)
     if (!active && justDone) {
-      $('mbTitle').textContent = '✓ 已完成 ' + (state.missionDone.total || t.dlTotal) + '/' + (state.missionDone.total || t.dlTotal)
+      var doneLabel = state.missionDone.label ? (state.missionDone.label + ' ') : ''
+      var doneTotal = state.missionDone.total || t.dlTotal
+      $('mbTitle').textContent = '✓ 已完成 ' + doneLabel + doneTotal + '/' + doneTotal
       $('mbMode').style.display = 'none'
       $('mbDetail').textContent = '一键生成知识 PDF →'
       $('mbToggle').style.display = 'none'
@@ -5777,14 +5794,25 @@ html[data-theme="dark"] .toast{background:#f1f5f9;color:#0f172a}
         if (ls.count) { $('nbLib').style.display = ''; $('nbLib').textContent = ls.count }
         else $('nbLib').style.display = 'none'
       }
-      // 批次刚跑完 → 保留绿色完成条两分钟
-      var anyActive = (state.pipeline.batches || []).some(function (x) { return x.hasActive })
-      if (state._hadActive && !anyActive && (state.pipeline.batches || []).length) {
+      // 批次刚跑完 → 保留绿色完成条两分钟（只算刚才在跑的那批，不把旧历史批次算进来）
+      var pipePausedNow = !!(state.pipeline && (state.pipeline.downloadPaused || state.pipeline.transcribePaused))
+      var curActiveBatches = (state.pipeline.batches || []).filter(function (x) { return batchIsRunning(x, pipePausedNow) })
+      var anyActive = curActiveBatches.length > 0
+      if (anyActive) {
+        state._activeBatchIds = curActiveBatches.map(function (b) { return b.batchId })
+        state.missionDone = null
+      } else if (state._hadActive && (state.pipeline.batches || []).length) {
+        var ids = state._activeBatchIds || []
+        var finished = ids.length
+          ? (state.pipeline.batches || []).filter(function (b) { return ids.indexOf(b.batchId) >= 0 })
+          : [state.pipeline.batches[0]]
+        if (!finished.length) finished = [state.pipeline.batches[0]]
         var totalN = 0
-        ;(state.pipeline.batches || []).forEach(function (b) { totalN += b.total })
-        state.missionDone = { at: Date.now(), total: totalN }
+        finished.forEach(function (b) { totalN += b.total })
+        var doneLbl = finished.length > 1 ? (finished[0].label + ' 等 ' + finished.length + ' 个批次') : (finished[0].label || '')
+        state.missionDone = { at: Date.now(), total: totalN, label: doneLbl }
+        state._activeBatchIds = []
       }
-      if (anyActive) state.missionDone = null
       state._hadActive = anyActive
 
       if (firstLoad) syncSettingsUI()
