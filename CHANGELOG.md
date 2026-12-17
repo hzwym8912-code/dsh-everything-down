@@ -1,5 +1,12 @@
 # 更新日志
 
+## 1.4.3
+
+### 本地转写强制锁定离线 SenseVoice 引擎（修复 DSH 更新后误走云端报 402）
+
+- **显式锁定 `sensevoice-local`**：新版 DSH 宿主将默认语音路由 `autoOrder` 设为 `[deepseek-asr, sensevoice-local]`，导致插件调用 `stt.resolve()` 未指定 `providerId` 时误走云端 DeepSeek 语音识别，并在余额不足时触发 `HTTP 402: Insufficient Balance`。现在 `transcribeLocal()` 会主动通过 `snapshot()` / `listProviders()` 识别并显式传 `providerId` 锁定 `host-local` 离线引擎（`sensevoice-local`），绝不再被宿主默认云端路由劫持或静默扣费。
+- **未就绪与 402 错误提示更清晰**：当本地 SenseVoice 尚未下载/就绪时提前给出明确中文指引；若宿主仅提供云端识别且返回 402 / 未登录，不再误报「本地识别失败」，直接提示余额不足或前往 DSH 启用本地模型。
+
 ## 1.4.2
 
 ### 批量下载进度条口径修复
